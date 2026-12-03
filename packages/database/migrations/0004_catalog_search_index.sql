@@ -6,7 +6,7 @@ ALTER TABLE "catalog_items"
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- Índice GIN para búsqueda ILIKE con wildcard en nombre normalizado
-CREATE INDEX "idx_catalog_nombre_trgm"
+CREATE INDEX IF NOT EXISTS "idx_catalog_nombre_trgm"
   ON "catalog_items" USING GIN (
     translate(lower("nombre"), 'áéíóúàèìòùäëïöüñÁÉÍÓÚÑ', 'aeiouaeiouaeiounAEIOUN') gin_trgm_ops
   );
