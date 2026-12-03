@@ -28,6 +28,55 @@ describe("Clients Schemas Validation", () => {
           .success,
       ).toBe(false);
     });
+
+    it("debe rechazar teléfono con letras", () => {
+      expect(
+        createClientSchema.safeParse({
+          nombre: "Juan Pérez",
+          telefono: "abc123",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe rechazar teléfono demasiado corto", () => {
+      expect(
+        createClientSchema.safeParse({
+          nombre: "Juan Pérez",
+          telefono: "123",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe rechazar DNI con longitud incorrecta", () => {
+      expect(
+        createClientSchema.safeParse({
+          nombre: "Juan Pérez",
+          telefono: "987654321",
+          dni: "1234",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe rechazar RUC con letras", () => {
+      expect(
+        createClientSchema.safeParse({
+          nombre: "Juan Pérez",
+          telefono: "987654321",
+          ruc: "2012345678A",
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe aceptar DNI y RUC válidos", () => {
+      expect(
+        createClientSchema.safeParse({
+          nombre: "Juan Pérez",
+          telefono: "987654321",
+          dni: "12345678",
+          ruc: "20123456789",
+        }).success,
+      ).toBe(true);
+    });
   });
 
   describe("searchClientSchema", () => {

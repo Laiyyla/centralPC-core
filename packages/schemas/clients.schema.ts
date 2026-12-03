@@ -2,9 +2,21 @@ import { z } from "zod";
 
 export const createClientSchema = z.object({
   nombre: z.string().min(1).max(255),
-  telefono: z.string().min(1).max(20),
-  dni: z.string().optional(),
-  ruc: z.string().optional(),
+  telefono: z
+    .string()
+    .min(7, "El teléfono debe tener al menos 7 dígitos")
+    .max(20)
+    .regex(/^\d+$/, "El teléfono solo debe contener números"),
+  dni: z
+    .string()
+    .length(8, "El DNI debe tener exactamente 8 dígitos")
+    .regex(/^\d+$/, "El DNI solo debe contener números")
+    .optional(),
+  ruc: z
+    .string()
+    .length(11, "El RUC debe tener exactamente 11 dígitos")
+    .regex(/^\d+$/, "El RUC solo debe contener números")
+    .optional(),
 });
 
 export const searchClientSchema = z.object({

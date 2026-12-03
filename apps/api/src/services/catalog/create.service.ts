@@ -11,7 +11,7 @@ export class CreateCatalogService {
       .insert(catalogTable)
       .values({
         nombre: input.nombre,
-        precio_ref: input.precio_referencial,
+        precio_ref: input.precio_referencial.toFixed(2),
         tipo_item: input.tipo,
       })
       .onConflictDoNothing({

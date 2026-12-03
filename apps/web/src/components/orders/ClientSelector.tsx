@@ -135,6 +135,8 @@ export function ClientSelector({
               <Input
                 id="telefono"
                 {...createClientForm.register("telefono")}
+                type="tel"
+                inputMode="numeric"
                 placeholder="Ej: 987654321"
                 disabled={crearCliente.isPending}
               />

@@ -178,7 +178,7 @@ export function CatalogItemSelector({ onDetalleChange }: ItemInputProp) {
       crearItemCatalogo.mutate({
         nombre: nombreTrim,
         tipo: nuevoTipo,
-        precio_referencial: precioNum.toFixed(2),
+        precio_referencial: precioNum,
       });
     } else {
       const newItem: SelectedItem = {

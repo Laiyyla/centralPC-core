@@ -25,7 +25,7 @@ describe("Catalog Schemas Validation", () => {
         createItemSchema.safeParse({
           tipo: "servicio",
           nombre: "Mantenimiento preventivo",
-          precio_referencial: "50.00",
+          precio_referencial: 50.00,
         }).success,
       ).toBe(true);
 
@@ -33,9 +33,38 @@ describe("Catalog Schemas Validation", () => {
         createItemSchema.safeParse({
           tipo: "producto",
           nombre: "Pasta térmica Arctic MX-4",
-          precio_referencial: "35.50",
+          precio_referencial: 35.50,
         }).success,
       ).toBe(true);
+    });
+
+    it("debe rechazar precio_referencial negativo", () => {
+      expect(
+        createItemSchema.safeParse({
+          tipo: "servicio",
+          nombre: "Test",
+          precio_referencial: -10,
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe rechazar precio_referencial cero", () => {
+      expect(
+        createItemSchema.safeParse({
+          tipo: "servicio",
+          nombre: "Test",
+          precio_referencial: 0,
+        }).success,
+      ).toBe(false);
+    });
+
+    it("debe rechazar precio_referencial como string", () => {
+      const result = createItemSchema.safeParse({
+        tipo: "producto",
+        nombre: "Test",
+        precio_referencial: "25.50",
+      });
+      expect(result.success).toBe(false);
     });
   });
 });

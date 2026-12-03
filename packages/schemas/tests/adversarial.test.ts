@@ -207,7 +207,7 @@ describe("ADVERSARIAL: Client Schemas", () => {
     it("debe aceptar DNI y RUC como opcionales sin crashear", () => {
       const result = createClientSchema.safeParse({
         nombre: "Cliente",
-        telefono: "999",
+        telefono: "999999999",
         dni: undefined,
         ruc: undefined,
       });
@@ -230,23 +230,22 @@ describe("ADVERSARIAL: Client Schemas", () => {
       expect(result.success).toBe(true);
     });
 
-    it("NO valida formato de DNI (8 dígitos) — posible brecha", () => {
+    it("debe rechazar formato inválido de DNI (8 dígitos)", () => {
       const result = createClientSchema.safeParse({
         nombre: "Cliente",
-        telefono: "999",
+        telefono: "999999999",
         dni: "esto-no-es-un-dni-valido-!@#$%",
       });
-      // Documentamos que el schema acepta cualquier string como DNI
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
 
-    it("NO valida formato de RUC (11 dígitos) — posible brecha", () => {
+    it("debe rechazar formato inválido de RUC (11 dígitos)", () => {
       const result = createClientSchema.safeParse({
         nombre: "Empresa",
-        telefono: "999",
+        telefono: "999999999",
         ruc: "abc",
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
   });
 
@@ -288,7 +287,7 @@ describe("ADVERSARIAL: Catalog Schemas", () => {
         const result = createItemSchema.safeParse({
           tipo,
           nombre: "Item",
-          precio_referencial: "100.00",
+          precio_referencial: 100,
         });
         expect(result.success).toBe(false);
       }
@@ -298,7 +297,7 @@ describe("ADVERSARIAL: Catalog Schemas", () => {
       const result = createItemSchema.safeParse({
         tipo: "servicio",
         nombre: "",
-        precio_referencial: "100.00",
+        precio_referencial: 100,
       });
       expect(result.success).toBe(false);
     });
@@ -312,23 +311,22 @@ describe("ADVERSARIAL: Catalog Schemas", () => {
       expect(result.success).toBe(false);
     });
 
-    it("NO valida que precio_referencial sea numérico — posible brecha", () => {
+    it("debe rechazar precio_referencial no numérico", () => {
       const result = createItemSchema.safeParse({
         tipo: "servicio",
         nombre: "Test",
         precio_referencial: "not-a-number",
       });
-      // precio_referencial es z.string().min(1) — acepta cualquier string no vacío
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
 
-    it("NO valida precios negativos en string — posible brecha", () => {
+    it("debe rechazar precios negativos en string", () => {
       const result = createItemSchema.safeParse({
         tipo: "servicio",
         nombre: "Test",
         precio_referencial: "-999.99",
       });
-      expect(result.success).toBe(true);
+      expect(result.success).toBe(false);
     });
 
     it.each(XSS_PAYLOADS)(
@@ -337,7 +335,7 @@ describe("ADVERSARIAL: Catalog Schemas", () => {
         const result = createItemSchema.safeParse({
           tipo: "servicio",
           nombre: payload,
-          precio_referencial: "10.00",
+          precio_referencial: 10,
         });
         expect(result.success).toBe(true);
       },

@@ -54,7 +54,7 @@ function NewItem() {
     resolver: zodResolver(createItemSchema),
     defaultValues: {
       tipo: "servicio",
-      precio_referencial: undefined,
+      precio_referencial: 0,
     },
   });
 
@@ -192,7 +192,7 @@ function NewItem() {
                   </span>
                   <Input
                     id="precio_referencial"
-                    {...form.register("precio_referencial")}
+                    {...form.register("precio_referencial", { valueAsNumber: true })}
                     type="number"
                     step="0.01"
                     min="0"

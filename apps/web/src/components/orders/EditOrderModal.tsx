@@ -538,7 +538,12 @@ export function EditOrderModal({
                                     onChange={(e) => {
                                       const updated = [...equipos];
                                       updated[eqIdx].detalle[itemIdx].cantidad =
-                                        Number(e.target.value) || 1;
+                                        Math.max(
+                                          1,
+                                          Math.trunc(
+                                            Number(e.target.value) || 1,
+                                          ),
+                                        );
                                       setEquipos(updated);
                                     }}
                                   />
@@ -557,8 +562,10 @@ export function EditOrderModal({
                                       const updated = [...equipos];
                                       updated[eqIdx].detalle[
                                         itemIdx
-                                      ].precio_unitario =
-                                        Number(e.target.value) || 0;
+                                      ].precio_unitario = Math.max(
+                                        0,
+                                        Number(e.target.value) || 0,
+                                      );
                                       setEquipos(updated);
                                     }}
                                   />
@@ -722,8 +729,10 @@ export function EditOrderModal({
                                 value={item.cantidad}
                                 onChange={(e) => {
                                   const updated = [...detalleSuelto];
-                                  updated[itemIdx].cantidad =
-                                    Number(e.target.value) || 1;
+                                  updated[itemIdx].cantidad = Math.max(
+                                    1,
+                                    Math.trunc(Number(e.target.value) || 1),
+                                  );
                                   setDetalleSuelto(updated);
                                 }}
                               />
@@ -740,8 +749,10 @@ export function EditOrderModal({
                                 value={item.precio_unitario}
                                 onChange={(e) => {
                                   const updated = [...detalleSuelto];
-                                  updated[itemIdx].precio_unitario =
-                                    Number(e.target.value) || 0;
+                                  updated[itemIdx].precio_unitario = Math.max(
+                                    0,
+                                    Number(e.target.value) || 0,
+                                  );
                                   setDetalleSuelto(updated);
                                 }}
                               />
