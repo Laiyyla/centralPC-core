@@ -63,8 +63,8 @@ export const listOrdersSchema = z
     cliente_id: z.number().optional(),
     encargado_id: z.number().optional(),
     solo_sin_asignar: z.boolean().optional(),
-    fecha_desde: z.string().optional(),
-    fecha_hasta: z.string().optional(),
+    fecha_desde: z.iso.date().optional(),
+    fecha_hasta: z.iso.date().optional(),
     limit: z.number().min(1).max(500).default(20),
     offset: z.number().min(0).default(0),
   })

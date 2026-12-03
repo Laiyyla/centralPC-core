@@ -18,14 +18,17 @@ export const createComboSchema = z.object({
 export const createItemSchema = z.object({
   tipo: itemTypeEnum,
   nombre: z.string().min(1).max(255),
-  precio_referencial: z.string().min(1),
+  precio_referencial: z.number().positive("El precio debe ser mayor a 0"),
   // Lo de activo, en la bd esta defaulteado a true
 });
 
 export const updateItemSchema = z.object({
   id: z.number(),
   nombre: z.string().min(1).max(255).optional(),
-  precio_referencial: z.string().optional(),
+  precio_referencial: z
+    .number()
+    .positive("El precio debe ser mayor a 0")
+    .optional(),
   activo: z.boolean().optional(),
 });
 
