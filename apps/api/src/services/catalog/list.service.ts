@@ -1,6 +1,6 @@
 import type { Database } from "../types.js";
 import { ListItemsInput } from "@central-pc/schemas";
-import { catalogTable, eq, and, sql, TRANSLATE_FROM, TRANSLATE_TO } from "@central-pc/database";
+import { catalogTable, eq, and, count, sql, TRANSLATE_FROM, TRANSLATE_TO } from "@central-pc/database";
 
 export class ListCatalogService {
   constructor(private db: Database) {}
@@ -38,16 +38,22 @@ export class ListCatalogService {
         sql`translate(lower(${catalogTable.nombre}), ${TRANSLATE_FROM}, ${TRANSLATE_TO}) ILIKE ${`%${normalized}%`}`
       );
     }
-    const query = this.db
-      .select()
-      .from(catalogTable)
-      .limit(limit)
-      .offset(offset);
 
-    if (conditions.length > 0) {
-      return await query.where(and(...conditions));
-    } else {
-      return await query;
-    }
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [data, [{ total }]] = await Promise.all([
+      this.db
+        .select()
+        .from(catalogTable)
+        .where(whereClause)
+        .limit(limit)
+        .offset(offset),
+      this.db
+        .select({ total: count() })
+        .from(catalogTable)
+        .where(whereClause),
+    ]);
+
+    return { data, total };
   }
 }

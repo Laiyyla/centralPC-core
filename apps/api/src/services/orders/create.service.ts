@@ -2,9 +2,9 @@ import { CreateOrderInput } from "@central-pc/schemas";
 import type { Database } from "../types.js";
 import {
   BadRequestError,
-  DomainError,
   NotFoundError,
 } from "../../errors/domain.errors.js";
+import { env } from "../../env.js";
 import {
   catalogTable,
   orderTable,
@@ -24,10 +24,7 @@ export class CreateOrderService {
   constructor(private db: Database) {}
 
   async execute(input: CreateOrderInput, ctx: CreateOrderContext) {
-    const sucursalId = Number(process.env.SUCURSAL_ID);
-    if (!sucursalId) {
-      throw new DomainError("Sucursal no configurada");
-    }
+    const sucursalId = env.SUCURSAL_ID;
 
     // Recopilar todos los IDs del catálogo requeridos
     const catalogItemIds: number[] = [];

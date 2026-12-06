@@ -353,13 +353,14 @@ export function EditOrderModal({
       0,
     );
 
-  const { data: catalogoFiltradoSuelto } = trpc.catalog.list.useQuery(
+  const { data: catalogoSueltoQuery } = trpc.catalog.list.useQuery(
     { search: debouncedSearchSuelto.trim(), limit: 50, includeInactive: false },
     {
       enabled: open && debouncedSearchSuelto.trim().length >= 2,
       placeholderData: keepPreviousData,
     },
   );
+  const catalogoFiltradoSuelto = catalogoSueltoQuery?.data;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -837,13 +838,14 @@ function EquipoCatalogSearch({
 }) {
   const debouncedSearch = useDebounce(search, 300);
 
-  const { data: catalogoFiltrado } = trpc.catalog.list.useQuery(
+  const { data: catalogoQuery } = trpc.catalog.list.useQuery(
     { search: debouncedSearch.trim(), limit: 50, includeInactive: false },
     {
       enabled: open && debouncedSearch.trim().length >= 2,
       placeholderData: keepPreviousData,
     },
   );
+  const catalogoFiltrado = catalogoQuery?.data;
 
   return (
     <div className="space-y-2">

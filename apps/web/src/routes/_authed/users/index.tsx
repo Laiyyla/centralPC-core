@@ -33,8 +33,10 @@ import {
 } from "@/components/ui/select";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { UserPlusIcon, UsersIcon, ShieldAlertIcon } from "lucide-react";
+import { UserPlusIcon, UsersIcon, ShieldAlertIcon, PencilIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { EditUserModal } from "@/components/users/EditUserModal";
 
 export const Route = createFileRoute("/_authed/users/")({
   component: UsersPage,
@@ -56,6 +58,12 @@ function UsersPage() {
     isError,
   } = trpc.auth.listUsers.useQuery(undefined, {
     enabled: currentUser?.rol === "admin",
+  });
+
+  const [editUser, setEditUser] = useState<{ id: number; nombre: string; user_name: string; rol: string } | null>(null);
+
+  const toggleMutation = trpc.auth.toggleUserActive.useMutation({
+    onSuccess: () => utils.auth.listUsers.invalidate(),
   });
 
   const form = useForm<RegisterInput>({
@@ -130,6 +138,15 @@ function UsersPage() {
   };
 
   return (
+    <>
+      {editUser && (
+        <EditUserModal
+          open={!!editUser}
+          onOpenChange={(open) => { if (!open) setEditUser(null); }}
+          user={editUser}
+        />
+      )}
+
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -165,28 +182,90 @@ function UsersPage() {
         />
       ) : (
         <div className="rounded-lg border bg-card shadow-xs overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre Completo</TableHead>
-                <TableHead>Nombre de Usuario</TableHead>
-                <TableHead>Rol</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className="font-medium text-foreground">
-                    {u.nombre}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {u.user_name}
-                  </TableCell>
-                  <TableCell>{getRoleBadge(u.rol)}</TableCell>
+          {/* Vista Mobile (< sm): Tarjetas compactas */}
+          <div className="sm:hidden divide-y divide-border">
+            {users.map((u) => (
+              <div key={u.id} className="p-3.5 flex flex-col gap-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-foreground truncate">
+                      {u.nombre}
+                    </p>
+                    <p className="font-mono text-xs text-muted-foreground truncate">
+                      @{u.user_name}
+                    </p>
+                  </div>
+                  {getRoleBadge(u.rol)}
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Activo</span>
+                    <Switch
+                      checked={u.isActive !== false}
+                      onCheckedChange={(checked) =>
+                        toggleMutation.mutate({ id: u.id, activo: checked })
+                      }
+                      disabled={toggleMutation.isPending || u.id === currentUser?.id}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditUser(u as any)}
+                  >
+                    <PencilIcon className="size-3.5 mr-1" />
+                    Editar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Vista Desktop (>= sm): Tabla */}
+          <div className="hidden sm:block overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nombre Completo</TableHead>
+                  <TableHead>Nombre de Usuario</TableHead>
+                  <TableHead>Rol</TableHead>
+                  <TableHead className="text-center">Activo</TableHead>
+                  <TableHead className="text-center">Acciones</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {users.map((u) => (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium text-foreground">
+                      {u.nombre}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {u.user_name}
+                    </TableCell>
+                    <TableCell>{getRoleBadge(u.rol)}</TableCell>
+                    <TableCell className="text-center">
+                      <Switch
+                        checked={u.isActive !== false}
+                        onCheckedChange={(checked) =>
+                          toggleMutation.mutate({ id: u.id, activo: checked })
+                        }
+                        disabled={toggleMutation.isPending || u.id === currentUser?.id}
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setEditUser(u as any)}
+                      >
+                        <PencilIcon className="size-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       )}
 
@@ -308,5 +387,6 @@ function UsersPage() {
         </DialogContent>
       </Dialog>
     </div>
+    </>
   );
 }

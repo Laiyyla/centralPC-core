@@ -34,16 +34,16 @@ function RouteComponent() {
   const firstName = user?.nombre?.split(" ")[0] ?? "—";
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] py-8">
+    <div className="flex items-center justify-center min-h-[calc(100dvh-3.5rem)] py-4 sm:py-8">
       <Card className="w-full max-w-lg border-border/80 shadow-lg shadow-primary/5 relative overflow-hidden group">
         {/* Glow sutil en esquina */}
         <div className="absolute -top-16 -right-16 size-36 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 blur-2xl pointer-events-none" />
 
-        <CardContent className="flex flex-col items-center gap-6 py-12 px-8 relative z-10">
+        <CardContent className="flex flex-col items-center gap-5 sm:gap-6 py-8 px-5 sm:py-12 sm:px-8 relative z-10">
           {/* Avatar con gradiente Cyber-Sleek */}
           <div className="relative group-hover:scale-105 transition-transform duration-300">
-            <div className="flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground text-3xl font-extrabold shadow-lg shadow-primary/25">
-              <Cpu className="size-10 text-white" />
+            <div className="flex size-16 sm:size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-primary-foreground text-3xl font-extrabold shadow-lg shadow-primary/25">
+              <Cpu className="size-8 sm:size-10 text-white" />
             </div>
             <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-background border-2 border-background">
               <span className="size-2.5 rounded-full bg-emerald-500 animate-ping absolute opacity-75" />
@@ -62,7 +62,7 @@ function RouteComponent() {
 
           {/* Texto de Bienvenida */}
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-3xl font-bold text-foreground tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
               Hola, {firstName}. ¿Listo para el taller?
             </h1>
             <p className="text-muted-foreground text-sm max-w-sm font-medium">
@@ -71,15 +71,15 @@ function RouteComponent() {
           </div>
 
           {/* Botones de acción */}
-          <div className="flex gap-3 mt-2">
-            <Link to="/orders/new">
-              <Button className="shadow-md shadow-primary/20">
+          <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-3 mt-2">
+            <Link to="/orders/new" className="w-full sm:w-auto">
+              <Button className="w-full sm:w-auto shadow-md shadow-primary/20">
                 <PlusCircle className="mr-1" />
                 Nueva Orden
               </Button>
             </Link>
-            <Link to="/orders">
-              <Button variant="outline" className="border-border">
+            <Link to="/orders" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto border-border">
                 <Clipboard className="mr-1" />
                 Ver Órdenes
               </Button>

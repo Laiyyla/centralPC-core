@@ -11,30 +11,35 @@ export class AnularPagoService {
   constructor(private db: Database) {}
 
   async execute(input: AnularPagoInput, ctx: AnularPagoContext) {
-    const [pago] = await this.db
-      .select({
-        id: paymentTable.id,
-        estado: paymentTable.estado,
-      })
-      .from(paymentTable)
-      .where(eq(paymentTable.id, input.id));
-    if (!pago) {
-      throw new NotFoundError("Pago no Encontrado");
-    }
-    if (pago.estado === "ANULADO") {
-      throw new BadRequestError("El pago especificado ya fue anulado");
-    }
-    const [pagoActualizado] = await this.db
-      .update(paymentTable)
-      .set({
-        estado: "ANULADO",
-        fecha_anulacion: new Date(),
-        motivo_anulacion: input.motivo,
-        usuario_anulacion_id: ctx.userId,
-      })
-      .where(eq(paymentTable.id, input.id))
-      .returning();
+    return await this.db.transaction(async (tx) => {
+      const [pago] = await tx
+        .select({
+          id: paymentTable.id,
+          estado: paymentTable.estado,
+        })
+        .from(paymentTable)
+        .where(eq(paymentTable.id, input.id))
+        .for("update");
 
-    return pagoActualizado;
+      if (!pago) {
+        throw new NotFoundError("Pago no Encontrado");
+      }
+      if (pago.estado === "ANULADO") {
+        throw new BadRequestError("El pago especificado ya fue anulado");
+      }
+
+      const [pagoActualizado] = await tx
+        .update(paymentTable)
+        .set({
+          estado: "ANULADO",
+          fecha_anulacion: new Date(),
+          motivo_anulacion: input.motivo,
+          usuario_anulacion_id: ctx.userId,
+        })
+        .where(eq(paymentTable.id, input.id))
+        .returning();
+
+      return pagoActualizado;
+    });
   }
 }

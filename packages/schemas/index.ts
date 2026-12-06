@@ -1,6 +1,6 @@
 // Auth Exports
-export { registerSchema, loginSchema } from "./auth.schema.js";
-export type { RegisterInput, LoginInput } from "./auth.schema.js";
+export { registerSchema, loginSchema, updateUserSchema, toggleUserActiveSchema } from "./auth.schema.js";
+export type { RegisterInput, LoginInput, UpdateUserInput, ToggleUserActiveInput } from "./auth.schema.js";
 
 // Catalog Exports
 
@@ -27,6 +27,7 @@ export type {
 
 export {
   createClientSchema,
+  updateClientSchema,
   getClientByIdSchema,
   listClientsSchema,
   searchClientSchema,
@@ -34,6 +35,7 @@ export {
 
 export type {
   CreateClientInput,
+  UpdateClientInput,
   ListClientsInput,
   SearchClientInput,
   GetClientByIdInput,

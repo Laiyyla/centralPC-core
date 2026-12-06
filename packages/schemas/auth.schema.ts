@@ -21,5 +21,19 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Ingrese una Contraseña"),
 });
 
+export const updateUserSchema = z.object({
+  id: z.number(),
+  nombre: z.string().min(1).max(255).optional(),
+  rol: z.enum(["admin", "tecnico", "cajero"]).optional(),
+  password: z.string().min(1).max(100).optional(),
+});
+
+export const toggleUserActiveSchema = z.object({
+  id: z.number(),
+  activo: z.boolean(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+export type ToggleUserActiveInput = z.infer<typeof toggleUserActiveSchema>;

@@ -13,7 +13,11 @@ export class ChangeOrderStatusService {
 
   async execute(input: ChangeOrderStatusInput, ctx: ChangeStatusContext) {
     const [orden] = await this.db
-      .select()
+      .select({
+        id: orderTable.id,
+        estado: orderTable.estado,
+        encargado_id: orderTable.encargado_id,
+      })
       .from(orderTable)
       .where(eq(orderTable.id, input.id));
 
@@ -35,7 +39,11 @@ export class ChangeOrderStatusService {
 
 
     if (orden.estado === input.estado) {
-      return orden;
+      const [current] = await this.db
+        .select()
+        .from(orderTable)
+        .where(eq(orderTable.id, orden.id));
+      return current;
     }
 
     return await this.db.transaction(async (tx) => {

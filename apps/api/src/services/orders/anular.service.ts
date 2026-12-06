@@ -11,29 +11,35 @@ export class AnularOrderService {
   constructor(private db: Database) {}
 
   async execute(input: anularOrdenInput, ctx: AnularOrderContext) {
-    const [orden] = await this.db
-      .select({
-        id: orderTable.id,
-        estado: orderTable.estado,
-      })
-      .from(orderTable)
-      .where(eq(orderTable.id, input.id));
-    if (!orden) {
-      throw new NotFoundError("Orden Inexistente");
-    }
-    if (orden.estado === "ANULADA") {
-      throw new BadRequestError("La orden ya esta anulada");
-    }
-    const [ordenAnulada] = await this.db
-      .update(orderTable)
-      .set({
-        estado: "ANULADA",
-        fecha_anul: new Date(),
-        user_anul: ctx.userId,
-        motivo_anul: input.motivo,
-      })
-      .where(eq(orderTable.id, orden.id))
-      .returning();
-    return ordenAnulada;
+    return await this.db.transaction(async (tx) => {
+      const [orden] = await tx
+        .select({
+          id: orderTable.id,
+          estado: orderTable.estado,
+        })
+        .from(orderTable)
+        .where(eq(orderTable.id, input.id))
+        .for("update");
+
+      if (!orden) {
+        throw new NotFoundError("Orden Inexistente");
+      }
+      if (orden.estado === "ANULADA") {
+        throw new BadRequestError("La orden ya esta anulada");
+      }
+
+      const [ordenAnulada] = await tx
+        .update(orderTable)
+        .set({
+          estado: "ANULADA",
+          fecha_anul: new Date(),
+          user_anul: ctx.userId,
+          motivo_anul: input.motivo,
+        })
+        .where(eq(orderTable.id, orden.id))
+        .returning();
+
+      return ordenAnulada;
+    });
   }
 }

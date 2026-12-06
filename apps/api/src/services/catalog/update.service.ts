@@ -6,7 +6,7 @@ export class UpdateCatalogService {
   constructor(private db: Database) {}
 
   async execute(input: UpdateItemInput) {
-    const updateData: Record<string, any> = {};
+    const updateData: Partial<typeof catalogTable.$inferInsert> = {};
     if (input.nombre !== undefined) updateData.nombre = input.nombre;
     if (input.precio_referencial !== undefined)
       updateData.precio_ref = input.precio_referencial.toFixed(2);

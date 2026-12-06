@@ -336,7 +336,7 @@ function RouteComponent() {
 
       {/* Modal vista previa PDF */}
       <Dialog open={previewOpen} onOpenChange={handleClosePreview}>
-        <DialogContent className="sm:max-w-4xl max-w-[95vw] h-[85vh] flex flex-col p-4">
+        <DialogContent className="sm:max-w-4xl max-w-[95vw] h-[90dvh] sm:h-[85dvh] flex flex-col p-3 sm:p-4">
           <DialogHeader className="pb-2 border-b">
             <DialogTitle>
               Vista Previa — Orden #
@@ -439,31 +439,33 @@ function RouteComponent() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             {canEdit && (
-              <Button variant="default" onClick={() => setEditModalOpen(true)}>
+              <Button variant="default" className="w-full sm:w-auto" onClick={() => setEditModalOpen(true)}>
                 <EditIcon className="size-4 mr-1" />
                 Editar Orden
               </Button>
             )}
             <Button
               variant="outline"
+              className="w-full sm:w-auto"
               onClick={handlePreviewPdf}
               disabled={isLoadingPdf}
             >
               <PrinterIcon className="size-4 mr-1" />
-              {isLoadingPdf ? "Cargando..." : "Vista Previa / Imprimir"}
+              <span className="truncate">{isLoadingPdf ? "Cargando..." : "Vista Previa"}</span>
             </Button>
             <Button
               variant="outline"
+              className="w-full sm:w-auto"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
             >
               <DownloadIcon className="size-4 mr-1" />
-              {isDownloadingPdf ? "Descargando..." : "Descargar PDF"}
+              <span className="truncate">{isDownloadingPdf ? "Descargando..." : "Descargar PDF"}</span>
             </Button>
             {user?.rol === "admin" && !isAnulada && (
-              <Button variant="destructive" onClick={() => setAnularOpen(true)}>
+              <Button variant="destructive" className="w-full sm:w-auto" onClick={() => setAnularOpen(true)}>
                 <XCircleIcon className="size-4 mr-1" />
                 Anular
               </Button>
@@ -669,28 +671,108 @@ function RouteComponent() {
                     )}
 
                     {eq.detalle && eq.detalle.length > 0 && (
-                      <div className="overflow-x-auto">
+                      <>
+                        {/* Vista Mobile (< sm) */}
+                        <div className="sm:hidden divide-y divide-border rounded-lg border border-border/60 bg-background/50">
+                          {eq.detalle.map((de) => (
+                            <div key={de.id} className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0">
+                                <p className="font-medium text-foreground truncate">{de.nombre_snap}</p>
+                                <p className="text-muted-foreground">
+                                  {de.cantidad} × S/ {Number(de.precio_unit_snap).toFixed(2)}
+                                </p>
+                              </div>
+                              <span className="font-semibold text-foreground shrink-0">
+                                S/ {Number(de.subtotal).toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Vista Desktop (>= sm) */}
+                        <div className="hidden sm:block overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Descripción / Repuesto</TableHead>
+                                <TableHead className="text-center">
+                                  Cantidad
+                                </TableHead>
+                                <TableHead className="text-right">
+                                  Precio Unit.
+                                </TableHead>
+                                <TableHead className="text-right">
+                                  Subtotal
+                                </TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {eq.detalle.map((de) => (
+                                <TableRow key={de.id}>
+                                  <TableCell className="font-medium">
+                                    {de.nombre_snap}
+                                  </TableCell>
+                                  <TableCell className="text-center">
+                                    {de.cantidad}
+                                  </TableCell>
+                                  <TableCell className="text-right">
+                                    S/ {Number(de.precio_unit_snap).toFixed(2)}
+                                  </TableCell>
+                                  <TableCell className="text-right font-semibold">
+                                    S/ {Number(de.subtotal).toFixed(2)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+
+                {/* Detalle suelto */}
+                {data.detalle_suelto && data.detalle_suelto.length > 0 && (
+                  <div className="flex flex-col gap-3">
+                    <span className="text-sm font-semibold text-muted-foreground">
+                      Ítems adicionales
+                    </span>
+                    {/* Vista Mobile (< sm) */}
+                    <div className="sm:hidden divide-y divide-border rounded-lg border border-border/60 bg-background/50">
+                      {data.detalle_suelto.map((de) => (
+                        <div key={de.id} className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate">{de.nombre_snap}</p>
+                            <p className="text-muted-foreground">
+                              {de.cantidad} × S/ {Number(de.precio_unit_snap).toFixed(2)}
+                            </p>
+                          </div>
+                          <span className="font-semibold text-foreground shrink-0">
+                            S/ {Number(de.subtotal).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Vista Desktop (>= sm) */}
+                    <div className="hidden sm:block overflow-x-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Descripción / Repuesto</TableHead>
+                            <TableHead>Descripción</TableHead>
                             <TableHead className="text-center">
                               Cantidad
                             </TableHead>
                             <TableHead className="text-right">
                               Precio Unit.
                             </TableHead>
-                            <TableHead className="text-right">
-                              Subtotal
-                            </TableHead>
+                            <TableHead className="text-right">Subtotal</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {eq.detalle.map((de) => (
+                          {data.detalle_suelto.map((de) => (
                             <TableRow key={de.id}>
-                              <TableCell className="font-medium">
-                                {de.nombre_snap}
-                              </TableCell>
+                              <TableCell>{de.nombre_snap}</TableCell>
                               <TableCell className="text-center">
                                 {de.cantidad}
                               </TableCell>
@@ -704,48 +786,6 @@ function RouteComponent() {
                           ))}
                         </TableBody>
                       </Table>
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {/* Detalle suelto */}
-                {data.detalle_suelto && data.detalle_suelto.length > 0 && (
-                  <div className="flex flex-col gap-3">
-                    <span className="text-sm font-semibold text-muted-foreground">
-                      Ítems adicionales
-                    </span>
-                    <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Descripción</TableHead>
-                          <TableHead className="text-center">
-                            Cantidad
-                          </TableHead>
-                          <TableHead className="text-right">
-                            Precio Unit.
-                          </TableHead>
-                          <TableHead className="text-right">Subtotal</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.detalle_suelto.map((de) => (
-                          <TableRow key={de.id}>
-                            <TableCell>{de.nombre_snap}</TableCell>
-                            <TableCell className="text-center">
-                              {de.cantidad}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              S/ {Number(de.precio_unit_snap).toFixed(2)}
-                            </TableCell>
-                            <TableCell className="text-right font-semibold">
-                              S/ {Number(de.subtotal).toFixed(2)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
                     </div>
                   </div>
                 )}
@@ -849,6 +889,114 @@ function RouteComponent() {
               </CardContent>
             </Card>
 
+            {/* Historial de pagos */}
+            {data.pagos && data.pagos.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-muted-foreground">
+                    Historial de Pagos
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {/* Vista Mobile (< sm): Tarjetas */}
+                  <div className="sm:hidden divide-y divide-border">
+                    {data.pagos.map((pago) => (
+                      <div key={pago.id} className="p-3.5 flex items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="outline" className="capitalize text-[11px]">
+                              {pago.metodo}
+                            </Badge>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-[11px]",
+                                pago.estado === "ACTIVO"
+                                  ? "border-success text-success"
+                                  : "border-destructive text-destructive",
+                              )}
+                            >
+                              {pago.estado}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(pago.fecha_pago).toLocaleDateString("es-PE", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-semibold text-sm">
+                            S/ {Number(pago.monto).toFixed(2)}
+                          </span>
+                          {isAdmin && pago.estado === "ACTIVO" && (
+                            <AnularPagoButton pagoId={pago.id} orderId={id} />
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Vista Desktop (>= sm): Tabla */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Fecha</TableHead>
+                          <TableHead>Método</TableHead>
+                          <TableHead className="text-right">Monto</TableHead>
+                          <TableHead className="text-center">Estado</TableHead>
+                          {isAdmin && <TableHead className="text-center">Acción</TableHead>}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data.pagos.map((pago) => (
+                          <TableRow key={pago.id}>
+                            <TableCell className="text-sm">
+                              {new Date(pago.fecha_pago).toLocaleDateString("es-PE", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {pago.metodo}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right font-semibold">
+                              S/ {Number(pago.monto).toFixed(2)}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge
+                                variant="outline"
+                                className={
+                                  pago.estado === "ACTIVO"
+                                    ? "border-success text-success"
+                                    : "border-destructive text-destructive"
+                                }
+                              >
+                                {pago.estado}
+                              </Badge>
+                            </TableCell>
+                            {isAdmin && (
+                              <TableCell className="text-center">
+                                {pago.estado === "ACTIVO" && (
+                                  <AnularPagoButton pagoId={pago.id} orderId={id} />
+                                )}
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Registro de pago */}
             {!isAnulada && (
               <Card>
@@ -865,6 +1013,70 @@ function RouteComponent() {
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+function AnularPagoButton({ pagoId, orderId }: { pagoId: number; orderId: number }) {
+  const [open, setOpen] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const utils = trpc.useUtils();
+
+  const mutation = trpc.payments.anular.useMutation({
+    onSuccess: () => {
+      utils.orders.getById.invalidate({ id: orderId });
+      setOpen(false);
+      setMotivo("");
+    },
+  });
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-destructive hover:text-destructive"
+        onClick={() => setOpen(true)}
+      >
+        <XCircleIcon className="size-4" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Anular Pago</DialogTitle>
+            <DialogDescription>
+              Esta acción no se puede deshacer. Ingresa el motivo de la anulación.
+            </DialogDescription>
+          </DialogHeader>
+          {mutation.isError && (
+            <Alert variant="destructive">
+              <AlertDescription>{mutation.error.message}</AlertDescription>
+            </Alert>
+          )}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="motivo-anular-pago">Motivo</Label>
+            <Textarea
+              id="motivo-anular-pago"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Motivo de la anulación..."
+              rows={3}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!motivo.trim() || mutation.isPending}
+              onClick={() => mutation.mutate({ id: pagoId, motivo: motivo.trim() })}
+            >
+              {mutation.isPending ? "Anulando..." : "Confirmar anulación"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

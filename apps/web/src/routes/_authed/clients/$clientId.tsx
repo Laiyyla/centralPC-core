@@ -20,7 +20,10 @@ import {
   BuildingIcon,
   CalendarIcon,
   EyeIcon,
+  PencilIcon,
 } from "lucide-react";
+import { EditClientModal } from "@/components/clients/EditClientModal";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_authed/clients/$clientId")({
   component: RouteComponent,
@@ -39,6 +42,7 @@ function RouteComponent() {
     { id: isValid ? id : 0 },
     { enabled: isValid },
   );
+  const [editOpen, setEditOpen] = useState(false);
 
   if (!isValid)
     return (
@@ -67,23 +71,36 @@ function RouteComponent() {
   const ordenesEmitidas = ordenes.filter((o) => o.estado !== "ANULADA");
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link to="/clients">
-          <Button variant="ghost" size="icon">
-            <ArrowLeftIcon className="size-4" />
+    <>
+      <EditClientModal
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        client={data}
+      />
+
+      <div className="flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link to="/clients" className="shrink-0">
+              <Button variant="ghost" size="icon">
+                <ArrowLeftIcon className="size-4" />
+              </Button>
+            </Link>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">{data.nombre}</h1>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {ordenesEmitidas.length} orden
+                {ordenesEmitidas.length !== 1 ? "es" : ""} activa
+                {ordenesEmitidas.length !== 1 ? "s" : ""}
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} className="shrink-0">
+            <PencilIcon className="size-4 mr-1" />
+            Editar
           </Button>
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{data.nombre}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {ordenesEmitidas.length} orden
-            {ordenesEmitidas.length !== 1 ? "es" : ""} activa
-            {ordenesEmitidas.length !== 1 ? "s" : ""}
-          </p>
         </div>
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Columna izquierda — info */}
@@ -141,78 +158,132 @@ function RouteComponent() {
                 Historial de Órdenes
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Orden</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Fecha</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-center">Ver</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ordenes.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="text-center text-muted-foreground py-12"
-                      >
-                        Este cliente no tiene órdenes registradas.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    ordenes.map((orden) => (
-                      <TableRow key={orden.id}>
-                        <TableCell>
-                          <span className="font-semibold text-primary">
+            <CardContent className="p-0">
+              {/* Vista Mobile (< sm): Tarjetas */}
+              <div className="sm:hidden divide-y divide-border">
+                {ordenes.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-12 text-sm px-4">
+                    Este cliente no tiene órdenes registradas.
+                  </p>
+                ) : (
+                  ordenes.map((orden) => (
+                    <div key={orden.id} className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-primary text-sm">
                             #{String(orden.id).padStart(5, "0")}
                           </span>
-                          {orden.correlativo && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {orden.correlativo}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell>
                           {getStatusBadge(orden.estado)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                            <CalendarIcon className="size-3.5" />
-                            {new Date(orden.fecha_emision).toLocaleDateString(
-                              "es-PE",
-                              {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              },
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          S/ {Number(orden.total).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Link
-                            to="/orders/$orderId"
-                            params={{ orderId: String(orden.id) }}
-                          >
-                            <Button variant="ghost" size="icon">
-                              <EyeIcon className="size-4" />
-                            </Button>
-                          </Link>
+                        </div>
+                        {orden.correlativo && (
+                          <p className="text-xs text-muted-foreground">
+                            {orden.correlativo}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <CalendarIcon className="size-3" />
+                            {new Date(orden.fecha_emision).toLocaleDateString("es-PE", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            S/ {Number(orden.total).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        to="/orders/$orderId"
+                        params={{ orderId: String(orden.id) }}
+                        className="shrink-0"
+                      >
+                        <Button variant="outline" size="sm">
+                          <EyeIcon className="size-4 mr-1" />
+                          Ver
+                        </Button>
+                      </Link>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Vista Desktop (>= sm): Tabla */}
+              <div className="hidden sm:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Orden</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Fecha</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead className="text-center">Ver</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {ordenes.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={5}
+                          className="text-center text-muted-foreground py-12"
+                        >
+                          Este cliente no tiene órdenes registradas.
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      ordenes.map((orden) => (
+                        <TableRow key={orden.id}>
+                          <TableCell>
+                            <span className="font-semibold text-primary">
+                              #{String(orden.id).padStart(5, "0")}
+                            </span>
+                            {orden.correlativo && (
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {orden.correlativo}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {getStatusBadge(orden.estado)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                              <CalendarIcon className="size-3.5" />
+                              {new Date(orden.fecha_emision).toLocaleDateString(
+                                "es-PE",
+                                {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            S/ {Number(orden.total).toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Link
+                              to="/orders/$orderId"
+                              params={{ orderId: String(orden.id) }}
+                            >
+                              <Button variant="ghost" size="icon">
+                                <EyeIcon className="size-4" />
+                              </Button>
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </div>
       </div>
     </div>
+    </>
   );
 }
