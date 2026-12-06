@@ -35,6 +35,7 @@ function AuthedLayout() {
     matches[matches.length - 1]?.staticData as { title?: string } | undefined
   )?.title;
   const { data: user } = trpc.auth.me.useQuery();
+  const logoutMutation = trpc.auth.logout.useMutation();
 
   const initials = user?.nombre
     ? user.nombre
@@ -166,7 +167,8 @@ function AuthedLayout() {
             <SidebarMenu className="mt-1">
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  onClick={() => {
+                  onClick={async () => {
+                    try { await logoutMutation.mutateAsync(); } catch {}
                     removeToken();
                     navigate({ to: "/login" });
                   }}

@@ -183,6 +183,21 @@
     }
     html {
         @apply font-sans;
+        -webkit-tap-highlight-color: transparent;
+    }
+}
+
+/* Ergonomía móvil y soporte de área segura / dispositivos táctiles */
+@media (max-width: 639px) {
+    body {
+        overscroll-behavior-y: contain;
+    }
+}
+
+@media (pointer: coarse) {
+    button:not([data-slot="switch"]),
+    [role="button"]:not([data-slot="switch"]) {
+        touch-action: manipulation;
     }
 }
 /* Animación suave para sidebar */

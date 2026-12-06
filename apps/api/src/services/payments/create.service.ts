@@ -9,7 +9,11 @@ export class CreatePaymentService {
   async execute(input: CreatePaymentInput) {
     const result = await this.db.transaction(async (tx) => {
       const [orden] = await tx
-        .select()
+        .select({
+          id: orderTable.id,
+          estado: orderTable.estado,
+          total: orderTable.total,
+        })
         .from(orderTable)
         .where(eq(orderTable.id, input.order_id))
         .for("update");

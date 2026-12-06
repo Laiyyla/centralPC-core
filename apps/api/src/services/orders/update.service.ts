@@ -23,36 +23,6 @@ export class UpdateOrderService {
   constructor(private db: Database) {}
 
   async execute(input: UpdateOrderInput, ctx: UpdateOrderContext) {
-    const orden = await this.db.query.orderTable.findFirst({
-      where: eq(orderTable.id, input.id),
-    });
-
-    if (!orden) {
-      throw new NotFoundError("Orden no encontrada");
-    }
-
-    const isAdmin = ctx.userRole === "admin";
-    const isEncargado = orden.encargado_id === ctx.userId;
-    if (!isAdmin && !isEncargado) {
-      throw new BadRequestError(
-        "Solo el técnico asignado o un administrador pueden editar esta orden",
-      );
-    }
-
-    const estadosEditables = [
-      "RECEPCIONADA",
-      "EN_DIAGNOSTICO",
-      "ESPERANDO_APROBACION",
-      "EN_REPARACION",
-    ];
-
-    if (!estadosEditables.includes(orden.estado)) {
-      throw new BadRequestError(
-        `La orden en estado ${orden.estado} no permite edición`,
-      );
-    }
-
-
     // Recopilar todos los IDs del catálogo requeridos
     const catalogItemIds: number[] = [];
     for (const equipo of input.equipos) {
@@ -67,6 +37,42 @@ export class UpdateOrderService {
     }
 
     return await this.db.transaction(async (tx) => {
+      const [orden] = await tx
+        .select({
+          id: orderTable.id,
+          estado: orderTable.estado,
+          encargado_id: orderTable.encargado_id,
+          observaciones: orderTable.observaciones,
+        })
+        .from(orderTable)
+        .where(eq(orderTable.id, input.id))
+        .for("update");
+
+      if (!orden) {
+        throw new NotFoundError("Orden no encontrada");
+      }
+
+      const isAdmin = ctx.userRole === "admin";
+      const isEncargado = orden.encargado_id === ctx.userId;
+      if (!isAdmin && !isEncargado) {
+        throw new BadRequestError(
+          "Solo el técnico asignado o un administrador pueden editar esta orden",
+        );
+      }
+
+      const estadosEditables = [
+        "RECEPCIONADA",
+        "EN_DIAGNOSTICO",
+        "ESPERANDO_APROBACION",
+        "EN_REPARACION",
+      ];
+
+      if (!estadosEditables.includes(orden.estado)) {
+        throw new BadRequestError(
+          `La orden en estado ${orden.estado} no permite edición`,
+        );
+      }
+
       // Pre-cargar ítems del catálogo
       const catalogItems =
         catalogItemIds.length > 0

@@ -44,7 +44,8 @@ function ClientsPage() {
     { enabled: isSearching },
   );
 
-  const clientes = isSearching ? searchQuery.data : listQuery.data;
+  const clientes = isSearching ? searchQuery.data : listQuery.data?.data;
+  const clientesTotal = listQuery.data?.total ?? 0;
   const isLoading = isSearching ? searchQuery.isLoading : listQuery.isLoading;
   const isError = isSearching ? searchQuery.isError : listQuery.isError;
 
@@ -97,85 +98,145 @@ function ClientsPage() {
           headers={["Nombre", "Teléfono", "DNI", "RUC", "Acciones"]}
         />
       ) : (
-        <div className="rounded-xl border border-border bg-card overflow-hidden overflow-x-auto">
-          <Table className="min-w-[500px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Teléfono</TableHead>
-              <TableHead>DNI</TableHead>
-              <TableHead>RUC</TableHead>
-              <TableHead className="text-center">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          {/* Vista Mobile (< sm): Tarjetas compactas */}
+          <div className="sm:hidden divide-y divide-border">
             {!clientes || clientes.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={5} className="p-0">
-                  <EmptyState
-                    variant="search"
-                    title={isSearching ? "Cliente no encontrado" : "Sin clientes registrados"}
-                    description={
-                      isSearching
-                        ? `No encontramos coincidencias para "${debouncedSearch.trim()}". Verifica el DNI, RUC o nombre.`
-                        : "Aún no hay clientes registrados en esta sección del sistema."
-                    }
-                    action={
-                      isSearching ? (
-                        <Button variant="outline" size="sm" onClick={() => setSearch("")}>
-                          Borrar búsqueda
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                </TableCell>
-              </TableRow>
+              <EmptyState
+                variant="search"
+                title={isSearching ? "Cliente no encontrado" : "Sin clientes registrados"}
+                description={
+                  isSearching
+                    ? `No encontramos coincidencias para "${debouncedSearch.trim()}". Verifica el DNI, RUC o nombre.`
+                    : "Aún no hay clientes registrados en esta sección del sistema."
+                }
+                action={
+                  isSearching ? (
+                    <Button variant="outline" size="sm" onClick={() => setSearch("")}>
+                      Borrar búsqueda
+                    </Button>
+                  ) : undefined
+                }
+              />
             ) : (
               clientes.map((cliente) => (
-                <TableRow key={cliente.id}>
-                  <TableCell className="font-medium">
-                    {cliente.nombre}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {cliente.telefono}
-                  </TableCell>
-                  <TableCell>
-                    {cliente.dni ? (
-                      <Badge variant="outline">{cliente.dni}</Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {cliente.ruc ? (
-                      <Badge variant="outline">{cliente.ruc}</Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Link
-                      to="/clients/$clientId"
-                      params={{ clientId: String(cliente.id) }}
-                    >
-                      <Button variant="ghost" size="icon">
-                        <EyeIcon className="size-4" />
-                      </Button>
-                    </Link>
-                  </TableCell>
-                </TableRow>
+                <div key={cliente.id} className="p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-semibold text-foreground truncate">
+                      {cliente.nombre}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Tel: {cliente.telefono}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {cliente.dni && (
+                        <Badge variant="outline" className="text-[11px]">
+                          DNI: {cliente.dni}
+                        </Badge>
+                      )}
+                      {cliente.ruc && (
+                        <Badge variant="outline" className="text-[11px]">
+                          RUC: {cliente.ruc}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    to="/clients/$clientId"
+                    params={{ clientId: String(cliente.id) }}
+                    className="shrink-0"
+                  >
+                    <Button variant="outline" size="sm">
+                      <EyeIcon className="size-4 mr-1" />
+                      Ver
+                    </Button>
+                  </Link>
+                </div>
               ))
             )}
-          </TableBody>
-        </Table>
+          </div>
 
-        {/* Paginación y resumen */}
-        <div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+          {/* Vista Desktop (>= sm): Tabla */}
+          <div className="hidden sm:block overflow-x-auto">
+            <Table className="min-w-[500px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Teléfono</TableHead>
+                <TableHead>DNI</TableHead>
+                <TableHead>RUC</TableHead>
+                <TableHead className="text-center">Acciones</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {!clientes || clientes.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="p-0">
+                    <EmptyState
+                      variant="search"
+                      title={isSearching ? "Cliente no encontrado" : "Sin clientes registrados"}
+                      description={
+                        isSearching
+                          ? `No encontramos coincidencias para "${debouncedSearch.trim()}". Verifica el DNI, RUC o nombre.`
+                          : "Aún no hay clientes registrados en esta sección del sistema."
+                      }
+                      action={
+                        isSearching ? (
+                          <Button variant="outline" size="sm" onClick={() => setSearch("")}>
+                            Borrar búsqueda
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                clientes.map((cliente) => (
+                  <TableRow key={cliente.id}>
+                    <TableCell className="font-medium">
+                      {cliente.nombre}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {cliente.telefono}
+                    </TableCell>
+                    <TableCell>
+                      {cliente.dni ? (
+                        <Badge variant="outline">{cliente.dni}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {cliente.ruc ? (
+                        <Badge variant="outline">{cliente.ruc}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Link
+                        to="/clients/$clientId"
+                        params={{ clientId: String(cliente.id) }}
+                      >
+                        <Button variant="ghost" size="icon">
+                          <EyeIcon className="size-4" />
+                        </Button>
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          </div>
+
+          {/* Paginación y resumen */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t text-sm text-muted-foreground">
           {isSearching ? (
             <span>Búsqueda en servidor: {clientes?.length ?? 0} resultados</span>
           ) : (
             <span>
-              Página {page + 1} — {clientes?.length ?? 0} clientes cargados
+              Página {page + 1} de {Math.max(1, Math.ceil(clientesTotal / pageSize))} — {clientesTotal} clientes
             </span>
           )}
 
@@ -197,7 +258,7 @@ function ClientsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setPage((p) => p + 1)}
-                disabled={!clientes || clientes.length < pageSize || isLoading}
+                disabled={(page + 1) * pageSize >= clientesTotal || isLoading}
               >
                 Siguiente
                 <ChevronRight className="size-4 ml-1" />

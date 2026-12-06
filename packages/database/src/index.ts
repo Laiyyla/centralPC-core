@@ -12,6 +12,7 @@ export {
   gte,
   lte,
   desc,
+  count,
   inArray,
   isNull,
 } from "drizzle-orm";

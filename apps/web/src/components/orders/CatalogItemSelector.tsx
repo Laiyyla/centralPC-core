@@ -60,7 +60,7 @@ export function CatalogItemSelector({ onDetalleChange }: ItemInputProp) {
 
   const utils = trpc.useUtils();
 
-  const { data: resultados, isLoading } = trpc.catalog.list.useQuery(
+  const { data: resultadosQuery, isLoading } = trpc.catalog.list.useQuery(
     {
       search: debouncedSearch.trim(),
       limit: 50,
@@ -71,6 +71,7 @@ export function CatalogItemSelector({ onDetalleChange }: ItemInputProp) {
       placeholderData: keepPreviousData,
     },
   );
+  const resultados = resultadosQuery?.data;
 
   const crearItemCatalogo = trpc.catalog.create.useMutation({
     onSuccess: (data) => {

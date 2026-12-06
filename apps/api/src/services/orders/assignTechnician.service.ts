@@ -13,7 +13,11 @@ export class AssignTechnicianService {
 
   async execute(input: AssignTechnicianInput, ctx: AssignTechnicianContext) {
     const [orden] = await this.db
-      .select()
+      .select({
+        id: orderTable.id,
+        estado: orderTable.estado,
+        encargado_id: orderTable.encargado_id,
+      })
       .from(orderTable)
       .where(eq(orderTable.id, input.id));
 
@@ -41,7 +45,7 @@ export class AssignTechnicianService {
     let encargadoNombre: string | null = null;
     if (input.encargado_id !== null) {
       const [usuarioEncargado] = await this.db
-        .select()
+        .select({ nombre: usersTable.nombre })
         .from(usersTable)
         .where(eq(usersTable.id, input.encargado_id));
 

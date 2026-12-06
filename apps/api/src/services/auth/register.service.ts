@@ -28,8 +28,13 @@ export class RegisterService {
         password_hash: hashedPassword,
         rol: input.rol,
       })
-      .returning();
-    const { password_hash, ...userWithoutPassword } = newUser;
-    return userWithoutPassword;
+      .returning({
+        id: usersTable.id,
+        nombre: usersTable.nombre,
+        user_name: usersTable.user_name,
+        rol: usersTable.rol,
+        isActive: usersTable.isActive,
+      });
+    return newUser;
   }
 }

@@ -5,7 +5,7 @@ import {
   adminProcedure,
 } from "../procedures/index.js";
 import "@fastify/cookie";
-import { registerSchema, loginSchema } from "@central-pc/schemas";
+import { registerSchema, loginSchema, updateUserSchema, toggleUserActiveSchema } from "@central-pc/schemas";
 import { usersTable, eq } from "@central-pc/database";
 
 export const authRouter = router({
@@ -34,15 +34,36 @@ export const authRouter = router({
     };
   }),
   listUsers: authedProcedure.query(async ({ ctx }) => {
+    if (ctx.user.rol === "admin") {
+      return await ctx.db
+        .select({
+          id: usersTable.id,
+          nombre: usersTable.nombre,
+          user_name: usersTable.user_name,
+          rol: usersTable.rol,
+          isActive: usersTable.isActive,
+        })
+        .from(usersTable)
+        .limit(100);
+    }
+
     return await ctx.db
       .select({
         id: usersTable.id,
         nombre: usersTable.nombre,
-        user_name: usersTable.user_name,
-        rol: usersTable.rol,
       })
       .from(usersTable)
       .where(eq(usersTable.isActive, true))
       .limit(100);
   }),
+  updateUser: adminProcedure
+    .input(updateUserSchema)
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.services.auth.updateUser.execute(input);
+    }),
+  toggleUserActive: adminProcedure
+    .input(toggleUserActiveSchema)
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.services.auth.toggleUserActive.execute(input);
+    }),
 });

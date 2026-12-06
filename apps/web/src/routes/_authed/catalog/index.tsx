@@ -22,9 +22,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SearchIcon, PlusCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { SearchIcon, PlusCircle, ChevronLeft, ChevronRight, PencilIcon } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Switch } from "@/components/ui/switch";
+import { EditCatalogItemModal } from "@/components/catalog/EditCatalogItemModal";
 
 const tipoConfig: Record<string, { label: string; className: string }> = {
   servicio: {
@@ -55,7 +57,7 @@ function CatalogPage() {
   const pageSize = 50;
   const debouncedSearch = useDebounce(search, 300);
 
-  const { data: filtrados, isLoading, isError } = trpc.catalog.list.useQuery(
+  const { data: listResult, isLoading, isError } = trpc.catalog.list.useQuery(
     {
       search: debouncedSearch.trim() || undefined,
       tipo: tipoFiltro !== "todos" ? (tipoFiltro as "servicio" | "producto" | "combo") : undefined,
@@ -65,13 +67,31 @@ function CatalogPage() {
     },
     { placeholderData: keepPreviousData },
   );
+  const filtrados = listResult?.data;
+  const filtradosTotal = listResult?.total ?? 0;
+
+  const [editItem, setEditItem] = useState<NonNullable<typeof filtrados>[number] | null>(null);
+
+  const utils = trpc.useUtils();
+  const toggleMutation = trpc.catalog.toggleActive.useMutation({
+    onSuccess: () => utils.catalog.list.invalidate(),
+  });
 
   return (
+    <>
+      {editItem && (
+        <EditCatalogItemModal
+          open={!!editItem}
+          onOpenChange={(open) => { if (!open) setEditItem(null); }}
+          item={editItem}
+        />
+      )}
+
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">
             Catálogo de Componentes
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -79,7 +99,7 @@ function CatalogPage() {
             reparación.
           </p>
         </div>
-        <Link to="/catalog/new">
+        <Link to="/catalog/new" className="shrink-0">
           <Button>
             <PlusCircle />
             Nuevo Ítem
@@ -95,7 +115,7 @@ function CatalogPage() {
       )}
 
       {/* Búsqueda + filtro */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="relative flex-1">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
@@ -105,20 +125,22 @@ function CatalogPage() {
             className="pl-9"
           />
         </div>
-        <Select value={tipoFiltro} onValueChange={(v) => { setTipoFiltro(v ?? "todos"); setPage(0); }}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Tipo" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            <SelectItem value="servicio">Servicio</SelectItem>
-            <SelectItem value="producto">Producto</SelectItem>
-            <SelectItem value="combo">Combo</SelectItem>
-          </SelectContent>
-        </Select>
-        <span className="text-sm text-muted-foreground shrink-0">
-          {filtrados?.length ?? 0} ítem{(filtrados?.length ?? 0) !== 1 ? "s" : ""}
-        </span>
+        <div className="flex items-center justify-between sm:justify-start gap-3">
+          <Select value={tipoFiltro} onValueChange={(v) => { setTipoFiltro(v ?? "todos"); setPage(0); }}>
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue placeholder="Tipo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="servicio">Servicio</SelectItem>
+              <SelectItem value="producto">Producto</SelectItem>
+              <SelectItem value="combo">Combo</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="text-sm text-muted-foreground shrink-0">
+            {filtradosTotal} ítem{filtradosTotal !== 1 ? "s" : ""}
+          </span>
+        </div>
       </div>
 
       {/* Tabla con Skeleton Loader integrado */}
@@ -129,69 +151,138 @@ function CatalogPage() {
         />
       ) : (
         <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nombre</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead className="text-right">Precio Ref.</TableHead>
-              <TableHead className="text-center">Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+          {/* Vista Mobile (< sm): Tarjetas compactas */}
+          <div className="sm:hidden divide-y divide-border">
             {!filtrados || filtrados.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="p-0">
-                  <EmptyState
-                    variant="search"
-                    title="Catálogo sin resultados"
-                    description={`No se hallaron repuestos ni servicios que coincidan con "${search}".`}
-                    action={
-                      search ? (
-                        <Button variant="outline" size="sm" onClick={() => setSearch("")}>
-                          Restablecer catálogo
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                </TableCell>
-              </TableRow>
+              <EmptyState
+                variant="search"
+                title="Catálogo sin resultados"
+                description={`No se hallaron repuestos ni servicios que coincidan con "${search}".`}
+                action={
+                  search ? (
+                    <Button variant="outline" size="sm" onClick={() => setSearch("")}>
+                      Restablecer catálogo
+                    </Button>
+                  ) : undefined
+                }
+              />
             ) : (
-              filtrados?.map((item) => {
+              filtrados.map((item) => {
                 const config = tipoConfig[item.tipo_item];
                 return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.nombre}</TableCell>
-                    <TableCell>
+                  <div key={item.id} className="p-3.5 flex flex-col gap-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-sm text-foreground">
+                        {item.nombre}
+                      </span>
                       <Badge variant="outline" className={config?.className}>
                         {config?.label ?? item.tipo_item}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      S/ {Number(item.precio_ref).toFixed(2)}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge
-                        variant="outline"
-                        className={
-                          item.isActive
-                            ? "border-success text-success"
-                            : "border-muted-foreground text-muted-foreground"
-                        }
-                      >
-                        {item.isActive ? "Activo" : "Inactivo"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="font-bold text-sm text-primary">
+                        S/ {Number(item.precio_ref).toFixed(2)}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <span>Activo</span>
+                          <Switch
+                            checked={item.isActive}
+                            onCheckedChange={(checked) =>
+                              toggleMutation.mutate({ id: item.id, activo: checked })
+                            }
+                            disabled={toggleMutation.isPending}
+                          />
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditItem(item)}
+                        >
+                          <PencilIcon className="size-3.5 mr-1" />
+                          Editar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 );
               })
             )}
-          </TableBody>
-        </Table>
+          </div>
 
-        <div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+          {/* Vista Desktop (>= sm): Tabla */}
+          <div className="hidden sm:block overflow-x-auto">
+            <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Nombre</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead className="text-right">Precio Ref.</TableHead>
+                <TableHead className="text-center">Estado</TableHead>
+                <TableHead className="text-center">Acciones</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {!filtrados || filtrados.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="p-0">
+                    <EmptyState
+                      variant="search"
+                      title="Catálogo sin resultados"
+                      description={`No se hallaron repuestos ni servicios que coincidan con "${search}".`}
+                      action={
+                        search ? (
+                          <Button variant="outline" size="sm" onClick={() => setSearch("")}>
+                            Restablecer catálogo
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtrados?.map((item) => {
+                  const config = tipoConfig[item.tipo_item];
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.nombre}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={config?.className}>
+                          {config?.label ?? item.tipo_item}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-semibold">
+                        S/ {Number(item.precio_ref).toFixed(2)}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Switch
+                          checked={item.isActive}
+                          onCheckedChange={(checked) =>
+                            toggleMutation.mutate({ id: item.id, activo: checked })
+                          }
+                          disabled={toggleMutation.isPending}
+                        />
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setEditItem(item)}
+                        >
+                          <PencilIcon className="size-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t text-sm text-muted-foreground">
           <span>
-            Página {page + 1} — {filtrados?.length ?? 0} ítems cargados
+            Página {page + 1} de {Math.max(1, Math.ceil(filtradosTotal / pageSize))} — {filtradosTotal} ítems
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -210,7 +301,7 @@ function CatalogPage() {
               variant="outline"
               size="sm"
               onClick={() => setPage((p) => p + 1)}
-              disabled={!filtrados || filtrados.length < pageSize || isLoading}
+              disabled={(page + 1) * pageSize >= filtradosTotal || isLoading}
             >
               Siguiente
               <ChevronRight className="size-4 ml-1" />
@@ -220,5 +311,6 @@ function CatalogPage() {
       </div>
       )}
     </div>
+    </>
   );
 }

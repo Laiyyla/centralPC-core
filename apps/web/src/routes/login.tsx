@@ -65,13 +65,13 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-4 relative">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
       <div className="w-full max-w-md">
         <Card className="shadow-md">
-          <CardContent className="pt-8 pb-6 px-8 flex flex-col gap-6">
+          <CardContent className="pt-8 pb-6 px-5 sm:px-8 flex flex-col gap-6">
             {/* Logo + título */}
             <div className="flex flex-col items-center gap-3">
               <div className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent shadow-lg shadow-primary/30">

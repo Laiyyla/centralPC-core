@@ -1,6 +1,7 @@
 import { router, authedProcedure } from "../procedures/index.js";
 import {
   createClientSchema,
+  updateClientSchema,
   searchClientSchema,
   getClientByIdSchema,
   listClientsSchema,
@@ -26,5 +27,10 @@ export const clientsRouter = router({
     .input(searchClientSchema)
     .query(async ({ ctx, input }) => {
       return await ctx.services.clients.search.execute(input);
+    }),
+  update: authedProcedure
+    .input(updateClientSchema)
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.services.clients.update.execute(input);
     }),
 });

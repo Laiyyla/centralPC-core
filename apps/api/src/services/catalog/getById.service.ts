@@ -7,10 +7,24 @@ export class GetByIdService {
   constructor(private db: Database) {}
 
   async execute(input: GetByIdInput) {
-    const [item] = await this.db
-      .select()
-      .from(catalogTable)
-      .where(eq(catalogTable.id, input.id));
+    const item = await this.db.query.catalogTable.findFirst({
+      where: eq(catalogTable.id, input.id),
+      with: {
+        comboComponents: {
+          with: {
+            component: {
+              columns: {
+                id: true,
+                nombre: true,
+                precio_ref: true,
+                tipo_item: true,
+                isActive: true,
+              },
+            },
+          },
+        },
+      },
+    });
     if (!item) {
       throw new NotFoundError("Item no Encontrado");
     }
