@@ -60,7 +60,7 @@ function RouteComponent() {
   const { user } = useAuthUser();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 250);
+  const debouncedSearch = useDebounce(search, 300);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [techFilter, setTechFilter] = useState<string>("todos");
   const [page, setPage] = useState(0);

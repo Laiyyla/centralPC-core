@@ -32,12 +32,12 @@ export class ListOrdersService {
     const conditions = [];
 
     if (search && search.trim().length > 0) {
-      const normalized = search
-        .trim()
+      const sanitized = search.trim().replace(/[%_\\]/g, "\\$&");
+      const normalized = sanitized
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      const sanitized = normalized.replace(/[%_\\]/g, "\\$&");
-      const pattern = `%${sanitized}%`;
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      const pattern = `%${normalized}%`;
 
       conditions.push(
         or(

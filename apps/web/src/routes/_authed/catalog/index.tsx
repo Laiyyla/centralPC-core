@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SearchIcon, PlusCircle } from "lucide-react";
+import { SearchIcon, PlusCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -51,6 +51,8 @@ export const Route = createFileRoute("/_authed/catalog/")({
 function CatalogPage() {
   const [search, setSearch] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState<string>("todos");
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
   const debouncedSearch = useDebounce(search, 300);
 
   const { data: filtrados, isLoading, isError } = trpc.catalog.list.useQuery(
@@ -58,7 +60,8 @@ function CatalogPage() {
       search: debouncedSearch.trim() || undefined,
       tipo: tipoFiltro !== "todos" ? (tipoFiltro as "servicio" | "producto" | "combo") : undefined,
       includeInactive: false,
-      limit: 500,
+      limit: pageSize,
+      offset: page * pageSize,
     },
     { placeholderData: keepPreviousData },
   );
@@ -98,11 +101,11 @@ function CatalogPage() {
           <Input
             placeholder="Buscar por nombre o categoría..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
             className="pl-9"
           />
         </div>
-        <Select value={tipoFiltro} onValueChange={(v) => setTipoFiltro(v ?? "todos")}>
+        <Select value={tipoFiltro} onValueChange={(v) => { setTipoFiltro(v ?? "todos"); setPage(0); }}>
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Tipo" />
           </SelectTrigger>
@@ -186,11 +189,34 @@ function CatalogPage() {
           </TableBody>
         </Table>
 
-        {(filtrados?.length ?? 0) > 0 && (
-          <div className="px-4 py-3 border-t text-sm text-muted-foreground">
-            Mostrando {filtrados?.length ?? 0} ítems
+        <div className="flex items-center justify-between px-4 py-3 border-t text-sm text-muted-foreground">
+          <span>
+            Página {page + 1} — {filtrados?.length ?? 0} ítems cargados
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0 || isLoading}
+            >
+              <ChevronLeft className="size-4 mr-1" />
+              Anterior
+            </Button>
+            <span className="text-xs font-semibold px-2">
+              Pág. {page + 1}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={!filtrados || filtrados.length < pageSize || isLoading}
+            >
+              Siguiente
+              <ChevronRight className="size-4 ml-1" />
+            </Button>
           </div>
-        )}
+        </div>
       </div>
       )}
     </div>
