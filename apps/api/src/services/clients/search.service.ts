@@ -9,7 +9,7 @@ export class SearchClientService {
     const sanitizedQuery = input.query.replace(/[%_\\]/g, "\\$&");
     const normalizedQuery = sanitizedQuery
       .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
     const pattern = `%${normalizedQuery}%`;
 
