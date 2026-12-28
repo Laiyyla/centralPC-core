@@ -12,51 +12,48 @@ export class AssignTechnicianService {
   constructor(private db: Database) {}
 
   async execute(input: AssignTechnicianInput, ctx: AssignTechnicianContext) {
-    const [orden] = await this.db
-      .select({
-        id: orderTable.id,
-        estado: orderTable.estado,
-        encargado_id: orderTable.encargado_id,
-      })
-      .from(orderTable)
-      .where(eq(orderTable.id, input.id));
-
-    if (!orden) {
-      throw new NotFoundError("Orden no encontrada");
-    }
-
-    // Validación de roles:
-    const isAdmin = ctx.userRole === "admin";
-    if (!isAdmin) {
-      // Si no es admin, solo puede asignarse a sí mismo
-      if (input.encargado_id !== ctx.userId) {
-        throw new BadRequestError(
-          "Solo los administradores pueden asignar o reasignar órdenes a otros usuarios",
-        );
-      }
-      // Si la orden ya está asignada a otra persona, no la puede quitar
-      if (orden.encargado_id !== null && orden.encargado_id !== ctx.userId) {
-        throw new BadRequestError(
-          "La orden ya tiene un técnico asignado. Solo un administrador puede reasignarla.",
-        );
-      }
-    }
-
-    let encargadoNombre: string | null = null;
-    if (input.encargado_id !== null) {
-      const [usuarioEncargado] = await this.db
-        .select({ nombre: usersTable.nombre })
-        .from(usersTable)
-        .where(eq(usersTable.id, input.encargado_id));
-
-      if (!usuarioEncargado) {
-        throw new NotFoundError("Técnico/Encargado no encontrado");
-      }
-      encargadoNombre = usuarioEncargado.nombre;
-    }
-
-
     return await this.db.transaction(async (tx) => {
+      const [orden] = await tx
+        .select({
+          id: orderTable.id,
+          estado: orderTable.estado,
+          encargado_id: orderTable.encargado_id,
+        })
+        .from(orderTable)
+        .where(eq(orderTable.id, input.id))
+        .for("update");
+
+      if (!orden) {
+        throw new NotFoundError("Orden no encontrada");
+      }
+
+      const isAdmin = ctx.userRole === "admin";
+      if (!isAdmin) {
+        if (input.encargado_id !== ctx.userId) {
+          throw new BadRequestError(
+            "Solo los administradores pueden asignar o reasignar órdenes a otros usuarios",
+          );
+        }
+        if (orden.encargado_id !== null && orden.encargado_id !== ctx.userId) {
+          throw new BadRequestError(
+            "La orden ya tiene un técnico asignado. Solo un administrador puede reasignarla.",
+          );
+        }
+      }
+
+      let encargadoNombre: string | null = null;
+      if (input.encargado_id !== null) {
+        const [usuarioEncargado] = await tx
+          .select({ nombre: usersTable.nombre })
+          .from(usersTable)
+          .where(eq(usersTable.id, input.encargado_id));
+
+        if (!usuarioEncargado) {
+          throw new NotFoundError("Técnico/Encargado no encontrado");
+        }
+        encargadoNombre = usuarioEncargado.nombre;
+      }
+
       const [ordenActualizada] = await tx
         .update(orderTable)
         .set({

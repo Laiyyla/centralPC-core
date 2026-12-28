@@ -11,9 +11,8 @@ import {
 } from "@central-pc/database";
 import { OrderPdfTemplate } from "./templates/orderTemplate.js";
 
-const db = getDb();
-
 export async function generateOrderPdfStream(orderId: number) {
+  const db = getDb();
   const order = await db.query.orderTable.findFirst({
     where: eq(orderTable.id, orderId),
     with: {

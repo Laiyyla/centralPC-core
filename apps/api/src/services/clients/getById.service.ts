@@ -9,10 +9,18 @@ export class GetClientByIdService {
   async execute(input: GetClientByIdInput) {
     const client = await this.db.query.clientTable.findFirst({
       where: eq(clientTable.id, input.id),
-      // No se me ocurre el como capturar en una constante el cliente que esta buscando y luego pasarlo por el handler de errores
-      //CORRECION, GUARDA LAS COSAS EN VARIABLES PARA LUEGO USARLAS, NO TE LIMITES EN RAZONAMIENTO
       with: {
-        orders: true,
+        orders: {
+          columns: {
+            id: true,
+            correlativo: true,
+            estado: true,
+            total: true,
+            fecha_emision: true,
+          },
+          orderBy: (orders, { desc }) => [desc(orders.fecha_emision)],
+          limit: 50,
+        },
       },
     });
 

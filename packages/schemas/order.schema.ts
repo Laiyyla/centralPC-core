@@ -121,4 +121,5 @@ export type AssignTechnicianInput = z.infer<typeof assignTechnicianSchema>;
 export type anularOrdenInput = z.infer<typeof anularOrderSchema>;
 export type EquipoBase = z.infer<typeof equipoBaseSchema>;
 export type TipoEquipo = z.infer<typeof tipoEquipoEnum>;
+export type EstadoOrder = z.infer<typeof estadoOrderEnum>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;

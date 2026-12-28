@@ -1,9 +1,10 @@
 import { createContext, useContext } from "react";
+import type { UserRol } from "@central-pc/schemas";
 
 interface AuthUser {
   id: number;
   nombre: string;
-  rol: string;
+  rol: UserRol;
 }
 
 interface AuthContextValue {

@@ -37,11 +37,12 @@ export async function pdfRoutes(fastify: FastifyInstance) {
           `inline; filename="orden-${correlativo}.pdf"`,
         );
         return res.send(stream);
-      } catch (e: any) {
+      } catch (e: unknown) {
         req.log.error(e);
+        const isKnown = e instanceof Error && e.message.startsWith("La orden");
         return res
-          .status(400)
-          .send({ error: e.message || "Error al generar el PDF" });
+          .status(isKnown ? 404 : 500)
+          .send({ error: isKnown ? (e as Error).message : "Error al generar el PDF" });
       }
     },
   );

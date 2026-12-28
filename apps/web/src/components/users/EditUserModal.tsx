@@ -88,7 +88,7 @@ export function EditUserModal({ open, onOpenChange, user }: EditUserModalProps) 
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="edit-user-rol">Rol</Label>
-            <Select value={rol} onValueChange={setRol}>
+            <Select value={rol} onValueChange={(val) => { if (val) setRol(val); }}>
               <SelectTrigger id="edit-user-rol">
                 <SelectValue />
               </SelectTrigger>

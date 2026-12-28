@@ -55,7 +55,7 @@ export class CreatePaymentService {
         .values({
           order_id: input.order_id,
           metodo: input.metodo,
-          monto: input.monto.toString(),
+          monto: input.monto.toFixed(2),
           fecha_pago: input.fecha_pago
             ? new Date(input.fecha_pago)
             : new Date(),

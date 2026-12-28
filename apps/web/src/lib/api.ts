@@ -102,5 +102,83 @@ export async function openOrderPdf(orderId: number): Promise<void> {
 
   setTimeout(() => {
     URL.revokeObjectURL(blobUrl);
-  }, 60000);
+  }, 5000);
+}
+
+type ExportQueryValue = string | number | boolean | undefined;
+
+function extractFilenameFromHeader(
+  disposition: string | null,
+  fallback: string,
+): string {
+  if (!disposition) return fallback;
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1] ?? fallback;
+}
+
+export async function downloadExcelExport(
+  endpoint:
+    | "/api/exports/orders"
+    | "/api/exports/payments"
+    | "/api/exports/accounting",
+  params: Record<string, ExportQueryValue>,
+  fallbackFilename: string,
+): Promise<void> {
+  const token = getToken();
+  const apiUrl = getApiUrl();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") {
+      searchParams.set(key, String(value));
+    }
+  }
+
+  const queryString = searchParams.toString();
+  const url = queryString
+    ? `${apiUrl}${endpoint}?${queryString}`
+    : `${apiUrl}${endpoint}`;
+
+  const response = await fetch(url, {
+    credentials: "include",
+    headers,
+  });
+
+  if (response.status === 401) {
+    handleUnauthorized();
+    throw new Error("Sesión expirada o no autorizada");
+  }
+
+  if (!response.ok) {
+    let errorMsg = `Error al generar archivo Excel (código ${response.status})`;
+    try {
+      const errJson = await response.json();
+      if (errJson?.error) errorMsg = errJson.error;
+    } catch {
+      // ignore
+    }
+    throw new Error(errorMsg);
+  }
+
+  const blob = await response.blob();
+  const filename = extractFilenameFromHeader(
+    response.headers.get("Content-Disposition"),
+    fallbackFilename,
+  );
+
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  setTimeout(() => {
+    URL.revokeObjectURL(blobUrl);
+  }, 5000);
 }

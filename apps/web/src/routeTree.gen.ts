@@ -17,6 +17,7 @@ import { Route as AuthedCatalogIndexRouteImport } from './routes/_authed/catalog
 import { Route as AuthedCatalogNewRouteImport } from './routes/_authed/catalog/new'
 import { Route as AuthedClientsIndexRouteImport } from './routes/_authed/clients/index'
 import { Route as AuthedClientsClientIdRouteImport } from './routes/_authed/clients/$clientId'
+import { Route as AuthedExportsIndexRouteImport } from './routes/_authed/exports/index'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders/index'
 import { Route as AuthedOrdersOrderIdRouteImport } from './routes/_authed/orders/$orderId'
 import { Route as AuthedOrdersNewRouteImport } from './routes/_authed/orders/new'
@@ -61,6 +62,11 @@ const AuthedClientsClientIdRoute = AuthedClientsClientIdRouteImport.update({
   path: '/clients/$clientId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedExportsIndexRoute = AuthedExportsIndexRouteImport.update({
+  id: '/exports/',
+  path: '/exports/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedOrdersIndexRoute = AuthedOrdersIndexRouteImport.update({
   id: '/orders/',
   path: '/orders/',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/orders/new': typeof AuthedOrdersNewRoute
   '/catalog/': typeof AuthedCatalogIndexRoute
   '/clients/': typeof AuthedClientsIndexRoute
+  '/exports/': typeof AuthedExportsIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
   '/users/': typeof AuthedUsersIndexRoute
 }
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/orders/new': typeof AuthedOrdersNewRoute
   '/catalog': typeof AuthedCatalogIndexRoute
   '/clients': typeof AuthedClientsIndexRoute
+  '/exports': typeof AuthedExportsIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
   '/users': typeof AuthedUsersIndexRoute
 }
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/_authed/orders/new': typeof AuthedOrdersNewRoute
   '/_authed/catalog/': typeof AuthedCatalogIndexRoute
   '/_authed/clients/': typeof AuthedClientsIndexRoute
+  '/_authed/exports/': typeof AuthedExportsIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/users/': typeof AuthedUsersIndexRoute
 }
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/orders/new'
     | '/catalog/'
     | '/clients/'
+    | '/exports/'
     | '/orders/'
     | '/users/'
   fileRoutesByTo: FileRoutesByTo
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/orders/new'
     | '/catalog'
     | '/clients'
+    | '/exports'
     | '/orders'
     | '/users'
   id:
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/_authed/orders/new'
     | '/_authed/catalog/'
     | '/_authed/clients/'
+    | '/_authed/exports/'
     | '/_authed/orders/'
     | '/_authed/users/'
   fileRoutesById: FileRoutesById
@@ -230,6 +242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedClientsClientIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/exports/': {
+      id: '/_authed/exports/'
+      path: '/exports'
+      fullPath: '/exports/'
+      preLoaderRoute: typeof AuthedExportsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/orders/': {
       id: '/_authed/orders/'
       path: '/orders'
@@ -269,6 +288,7 @@ interface AuthedRouteChildren {
   AuthedOrdersNewRoute: typeof AuthedOrdersNewRoute
   AuthedCatalogIndexRoute: typeof AuthedCatalogIndexRoute
   AuthedClientsIndexRoute: typeof AuthedClientsIndexRoute
+  AuthedExportsIndexRoute: typeof AuthedExportsIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedUsersIndexRoute: typeof AuthedUsersIndexRoute
 }
@@ -281,6 +301,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOrdersNewRoute: AuthedOrdersNewRoute,
   AuthedCatalogIndexRoute: AuthedCatalogIndexRoute,
   AuthedClientsIndexRoute: AuthedClientsIndexRoute,
+  AuthedExportsIndexRoute: AuthedExportsIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedUsersIndexRoute: AuthedUsersIndexRoute,
 }

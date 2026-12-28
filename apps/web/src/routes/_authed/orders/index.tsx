@@ -1,20 +1,18 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { trpc } from "@/trpc/client";
-import { openOrderPdf } from "@/lib/api";
+import { openOrderPdf, downloadExcelExport } from "@/lib/api";
+import { toast } from "sonner";
 import { useAuthUser } from "@/context/auth-context";
 import { useDebounce } from "@/hooks/use-debounce";
+import type { EstadoOrder } from "@central-pc/schemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  OrderStatusBadge,
-  getStatusBadge,
-} from "@/components/orders/OrderStatusBadge";
-export { getStatusBadge };
+import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import {
   Select,
   SelectContent,
@@ -47,6 +45,8 @@ import {
   UserX,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
+  Loader2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authed/orders/")({
@@ -65,6 +65,7 @@ function RouteComponent() {
   const [techFilter, setTechFilter] = useState<string>("todos");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data: usuarios } = trpc.auth.listUsers.useQuery();
 
@@ -72,7 +73,7 @@ function RouteComponent() {
     limit: pageSize,
     offset: page * pageSize,
     search: debouncedSearch.trim() || undefined,
-    estado: statusFilter !== "todos" ? (statusFilter as any) : undefined,
+    estado: statusFilter !== "todos" ? (statusFilter as EstadoOrder) : undefined,
     solo_sin_asignar: techFilter === "sin_asignar" ? true : undefined,
     encargado_id:
       techFilter === "mis_ordenes"
@@ -95,6 +96,34 @@ function RouteComponent() {
     }
   }
 
+  async function handleExportExcel() {
+    setIsExporting(true);
+    try {
+      await downloadExcelExport(
+        "/api/exports/orders",
+        {
+          search: debouncedSearch.trim() || undefined,
+          estado: statusFilter !== "todos" ? statusFilter : undefined,
+          solo_sin_asignar: techFilter === "sin_asignar" ? true : undefined,
+          encargado_id:
+            techFilter === "mis_ordenes"
+              ? user?.id
+              : techFilter !== "todos" && techFilter !== "sin_asignar"
+                ? Number(techFilter)
+                : undefined,
+        },
+        "ordenes.xlsx",
+      );
+      toast.success("Excel de órdenes descargado");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Error al exportar a Excel",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   function goToPage(nextPage: number) {
     setPage(nextPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -112,12 +141,28 @@ function RouteComponent() {
             Gestiona, asigna técnicos y monitorea el avance de atención técnica.
           </p>
         </div>
-        <Link to="/orders/new" className="shrink-0">
-          <Button>
-            <PlusCircle />
-            Nueva Orden
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          {user?.rol === "admin" && (
+            <Button
+              variant="outline"
+              onClick={handleExportExcel}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <FileSpreadsheet />
+              )}
+              Exportar Excel
+            </Button>
+          )}
+          <Link to="/orders/new" className="shrink-0">
+            <Button>
+              <PlusCircle />
+              Nueva Orden
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Filtros y Búsqueda */}
