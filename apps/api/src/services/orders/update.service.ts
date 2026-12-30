@@ -86,17 +86,21 @@ export class UpdateOrderService {
 
       const detailsToInsert: Array<typeof orderDetailTable.$inferInsert> = [];
 
-      for (const equipoData of input.equipos) {
-        const [nuevoEquipo] = await tx
-          .insert(deviceTable)
-          .values({
-            order_id: orden.id,
-            tipo_equipo: equipoData.tipo_equipo,
-            descripcion: equipoData.descripcion,
-            observaciones: equipoData.observaciones,
-          })
-          .returning();
+      const deviceValues = input.equipos.map((equipoData) => ({
+        order_id: orden.id,
+        tipo_equipo: equipoData.tipo_equipo,
+        descripcion: equipoData.descripcion,
+        observaciones: equipoData.observaciones,
+      }));
 
+      const insertedDevices = await tx
+        .insert(deviceTable)
+        .values(deviceValues)
+        .returning();
+
+      for (let i = 0; i < input.equipos.length; i++) {
+        const equipoData = input.equipos[i];
+        const nuevoEquipo = insertedDevices[i];
         for (const item of equipoData.detalle) {
           detailsToInsert.push(
             buildDetailInsert(item, orden.id, nuevoEquipo.id, catalogMap),

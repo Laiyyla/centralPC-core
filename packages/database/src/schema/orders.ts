@@ -50,6 +50,7 @@ export const orderTable = pgTable(
     index("idx_orders_estado").on(table.estado),
     index("idx_orders_sucursal_id").on(table.sucursal_id),
     index("idx_orders_user_id").on(table.user_id),
+    index("idx_orders_encargado_id").on(table.encargado_id),
     uniqueIndex("unique_sucursal_correlativo").on(
       table.sucursal_id,
       table.correlativo,

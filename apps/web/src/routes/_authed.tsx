@@ -24,6 +24,7 @@ import {
   CpuIcon,
   UsersIcon,
   FileSpreadsheet,
+  BuildingIcon,
 } from "lucide-react";
 import { Toaster } from "sonner";
 import { trpc } from "@/trpc/client";
@@ -132,6 +133,16 @@ function AuthedLayout() {
               </SidebarMenuItem>
               {user?.rol === "admin" && (
                 <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      render={<Link to="/branches" />}
+                      tooltip="Sucursales"
+                      className="text-sidebar-foreground/75 hover:text-sidebar-foreground"
+                    >
+                      <BuildingIcon />
+                      <span>Sucursales</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       render={<Link to="/users" />}

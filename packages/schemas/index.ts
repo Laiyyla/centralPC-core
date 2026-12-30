@@ -86,6 +86,24 @@ export type {
   GetPagoByIdInput,
 } from "./payments.schema.js";
 
+// Branches Exports
+
+export {
+  createBranchSchema,
+  updateBranchSchema,
+  getBranchByIdSchema,
+  listBranchesSchema,
+  toggleBranchActiveSchema,
+} from "./branches.schema.js";
+
+export type {
+  CreateBranchInput,
+  UpdateBranchInput,
+  GetBranchByIdInput,
+  ListBranchesInput,
+  ToggleBranchActiveInput,
+} from "./branches.schema.js";
+
 // Export Exports
 
 export {
