@@ -2,7 +2,7 @@ import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import superjson from "superjson";
 import { createTRPCReact } from "@trpc/react-query";
 import type { AppRouter } from "@central-pc/api";
-import { getApiUrl, getToken, handleUnauthorized } from "@/lib/api";
+import { getApiUrl, handleUnauthorized } from "@/lib/api";
 
 export const trpc = createTRPCReact<AppRouter>();
 
@@ -16,13 +16,6 @@ export const trpcClient = trpc.createClient({
           ...options,
           credentials: "include",
         });
-      },
-      headers() {
-        const token = getToken();
-        if (token) {
-          return { Authorization: `Bearer ${token}` };
-        }
-        return {};
       },
     }),
   ],

@@ -9,23 +9,15 @@ import { createServices } from "./services/index.js";
 type UserPayload = {
   id: number;
   nombre: string;
-  rol: (typeof roleEnum.enumValues)[number]; //no se como colocarle el enum de los roles que estableci
-  //Correccion: importa el tipo desde el workspace, joder ts lo es todo
+  rol: (typeof roleEnum.enumValues)[number];
 };
 
 export async function createContext({ req, res }: CreateFastifyContextOptions) {
-  const authHeader = req.headers["authorization"];
-  let token: string | undefined = req.cookies?.token;
-
-  if (!token && authHeader && typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
-    token = authHeader.slice(7);
-  }
-
   let user: UserPayload | null = null;
 
-  if (token) {
+  if (req.cookies?.token) {
     try {
-      const payload = await req.jwtVerify({ onlyCookie: false });
+      const payload = await req.jwtVerify({ onlyCookie: true });
       user = payload as UserPayload;
     } catch {
       user = null;

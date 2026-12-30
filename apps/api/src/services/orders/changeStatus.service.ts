@@ -1,7 +1,7 @@
 import { ChangeOrderStatusInput } from "@central-pc/schemas";
 import type { Database } from "../types.js";
 import { orderTable, orderHistoryTable, eq } from "@central-pc/database";
-import { BadRequestError, NotFoundError } from "../../errors/domain.errors.js";
+import { BadRequestError, ForbiddenError, NotFoundError } from "../../errors/domain.errors.js";
 
 interface ChangeStatusContext {
   userId: number;
@@ -38,7 +38,7 @@ export class ChangeOrderStatusService {
       const isAdmin = ctx.userRole === "admin";
       const isEncargado = orden.encargado_id === ctx.userId;
       if (!isAdmin && !isEncargado) {
-        throw new BadRequestError(
+        throw new ForbiddenError(
           "Solo el técnico asignado o un administrador pueden cambiar el estado de esta orden",
         );
       }

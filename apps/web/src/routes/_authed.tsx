@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { isUserAuthenticated, removeToken } from "@/lib/api";
+import { hasSession, clearSessionFlag } from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
 import { AuthContext } from "@/context/auth-context";
 import {
   SidebarProvider,
@@ -193,7 +194,8 @@ function AuthedLayout() {
                 <SidebarMenuButton
                   onClick={async () => {
                     try { await logoutMutation.mutateAsync(); } catch {}
-                    removeToken();
+                    clearSessionFlag();
+                    queryClient.clear();
                     navigate({ to: "/login" });
                   }}
                   className="text-sidebar-foreground/50 hover:text-destructive hover:bg-destructive/10"
@@ -245,7 +247,7 @@ function AuthedLayout() {
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: () => {
-    if (!isUserAuthenticated()) {
+    if (!hasSession()) {
       throw redirect({ to: "/login" });
     }
   },

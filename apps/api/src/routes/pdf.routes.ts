@@ -5,6 +5,12 @@ export async function pdfRoutes(fastify: FastifyInstance) {
   fastify.get<{ Params: { id: string } }>(
     "/api/orders/:id/pdf",
     {
+      config: {
+        rateLimit: {
+          max: 20,
+          timeWindow: "1 minute",
+        },
+      },
       schema: {
         params: {
           type: "object",
@@ -16,7 +22,7 @@ export async function pdfRoutes(fastify: FastifyInstance) {
       },
       preHandler: async (req, res) => {
         try {
-          await req.jwtVerify({ onlyCookie: false });
+          await req.jwtVerify({ onlyCookie: true });
         } catch {
           return res
             .status(401)

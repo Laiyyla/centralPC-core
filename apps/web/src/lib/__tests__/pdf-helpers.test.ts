@@ -54,8 +54,7 @@ describe("PDF Generation and Mobile/Desktop Preview Helpers", () => {
   });
 
   describe("fetchOrderPdfBlob", () => {
-    it("debe obtener el blob del PDF enviando headers de autorización si existe token", async () => {
-      mockLocalStorage.setItem("token", "dummy-jwt-token");
+    it("debe obtener el blob del PDF usando cookie httpOnly (credentials: include)", async () => {
       const fakeBlob = new Blob(["%PDF-mock"], { type: "application/pdf" });
 
       const mockFetch = vi.fn().mockResolvedValue({
@@ -70,7 +69,6 @@ describe("PDF Generation and Mobile/Desktop Preview Helpers", () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
       const [url, options] = mockFetch.mock.calls[0];
       expect(url).toContain("/api/orders/42/pdf");
-      expect(options.headers["Authorization"]).toBe("Bearer dummy-jwt-token");
       expect(options.credentials).toBe("include");
       expect(result).toBe(fakeBlob);
     });

@@ -5,6 +5,7 @@ import fastifyCors from "@fastify/cors";
 import fastifyHelmet from "@fastify/helmet";
 import fastifyJwt from "@fastify/jwt";
 import fastifyCookie from "@fastify/cookie";
+import fastifyRateLimit from "@fastify/rate-limit";
 import { appRouter } from "./routers/_app.js";
 import { createContext } from "./context.js";
 import { pdfRoutes } from "./routes/pdf.routes.js";
@@ -33,7 +34,12 @@ const app = fastify({
 
 async function main() {
   await app.register(fastifyHelmet, {
-    contentSecurityPolicy: false, // Allows flexible API & PDF rendering
+    contentSecurityPolicy: false,
+  });
+
+  await app.register(fastifyRateLimit, {
+    max: 100,
+    timeWindow: "1 minute",
   });
 
   const allowedOrigins = env.CORS_ORIGIN;
