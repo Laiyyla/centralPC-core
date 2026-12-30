@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SearchIcon, PlusCircle, ChevronLeft, ChevronRight, PencilIcon } from "lucide-react";
+import { SearchIcon, PlusCircle, ChevronLeft, ChevronRight, PencilIcon, Eye, EyeOff } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Switch } from "@/components/ui/switch";
@@ -53,6 +53,7 @@ export const Route = createFileRoute("/_authed/catalog/")({
 function CatalogPage() {
   const [search, setSearch] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState<string>("todos");
+  const [showInactive, setShowInactive] = useState(false);
   const [page, setPage] = useState(0);
   const pageSize = 50;
   const debouncedSearch = useDebounce(search, 300);
@@ -61,7 +62,7 @@ function CatalogPage() {
     {
       search: debouncedSearch.trim() || undefined,
       tipo: tipoFiltro !== "todos" ? (tipoFiltro as "servicio" | "producto" | "combo") : undefined,
-      includeInactive: false,
+      includeInactive: showInactive,
       limit: pageSize,
       offset: page * pageSize,
     },
@@ -137,6 +138,15 @@ function CatalogPage() {
               <SelectItem value="combo">Combo</SelectItem>
             </SelectContent>
           </Select>
+          <Button
+            variant={showInactive ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => { setShowInactive((v) => !v); setPage(0); }}
+            className="shrink-0"
+          >
+            {showInactive ? <Eye className="size-4 mr-1.5" /> : <EyeOff className="size-4 mr-1.5" />}
+            {showInactive ? "Todos" : "Solo activos"}
+          </Button>
           <span className="text-sm text-muted-foreground shrink-0">
             {filtradosTotal} ítem{filtradosTotal !== 1 ? "s" : ""}
           </span>
@@ -170,10 +180,15 @@ function CatalogPage() {
               filtrados.map((item) => {
                 const config = tipoConfig[item.tipo_item];
                 return (
-                  <div key={item.id} className="p-3.5 flex flex-col gap-2.5">
+                  <div key={item.id} className={`p-3.5 flex flex-col gap-2.5 ${!item.isActive ? "opacity-60" : ""}`}>
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-semibold text-sm text-foreground">
                         {item.nombre}
+                        {!item.isActive && (
+                          <Badge variant="outline" className="ml-2 text-xs border-destructive text-destructive">
+                            Inactivo
+                          </Badge>
+                        )}
                       </span>
                       <Badge variant="outline" className={config?.className}>
                         {config?.label ?? item.tipo_item}
@@ -244,8 +259,15 @@ function CatalogPage() {
                 filtrados?.map((item) => {
                   const config = tipoConfig[item.tipo_item];
                   return (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.nombre}</TableCell>
+                    <TableRow key={item.id} className={!item.isActive ? "opacity-60" : ""}>
+                      <TableCell className="font-medium">
+                        {item.nombre}
+                        {!item.isActive && (
+                          <Badge variant="outline" className="ml-2 text-xs border-destructive text-destructive">
+                            Inactivo
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={config?.className}>
                           {config?.label ?? item.tipo_item}

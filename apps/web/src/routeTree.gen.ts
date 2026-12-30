@@ -13,10 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedDashboardRouteImport } from './routes/_authed/dashboard'
+import { Route as AuthedBranchesIndexRouteImport } from './routes/_authed/branches/index'
 import { Route as AuthedCatalogIndexRouteImport } from './routes/_authed/catalog/index'
 import { Route as AuthedCatalogNewRouteImport } from './routes/_authed/catalog/new'
 import { Route as AuthedClientsIndexRouteImport } from './routes/_authed/clients/index'
 import { Route as AuthedClientsClientIdRouteImport } from './routes/_authed/clients/$clientId'
+import { Route as AuthedExportsIndexRouteImport } from './routes/_authed/exports/index'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders/index'
 import { Route as AuthedOrdersOrderIdRouteImport } from './routes/_authed/orders/$orderId'
 import { Route as AuthedOrdersNewRouteImport } from './routes/_authed/orders/new'
@@ -41,6 +43,11 @@ const AuthedDashboardRoute = AuthedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedBranchesIndexRoute = AuthedBranchesIndexRouteImport.update({
+  id: '/branches/',
+  path: '/branches/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedCatalogIndexRoute = AuthedCatalogIndexRouteImport.update({
   id: '/catalog/',
   path: '/catalog/',
@@ -59,6 +66,11 @@ const AuthedClientsIndexRoute = AuthedClientsIndexRouteImport.update({
 const AuthedClientsClientIdRoute = AuthedClientsClientIdRouteImport.update({
   id: '/clients/$clientId',
   path: '/clients/$clientId',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedExportsIndexRoute = AuthedExportsIndexRouteImport.update({
+  id: '/exports/',
+  path: '/exports/',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedOrdersIndexRoute = AuthedOrdersIndexRouteImport.update({
@@ -90,8 +102,10 @@ export interface FileRoutesByFullPath {
   '/clients/$clientId': typeof AuthedClientsClientIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/orders/new': typeof AuthedOrdersNewRoute
+  '/branches/': typeof AuthedBranchesIndexRoute
   '/catalog/': typeof AuthedCatalogIndexRoute
   '/clients/': typeof AuthedClientsIndexRoute
+  '/exports/': typeof AuthedExportsIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
   '/users/': typeof AuthedUsersIndexRoute
 }
@@ -103,8 +117,10 @@ export interface FileRoutesByTo {
   '/clients/$clientId': typeof AuthedClientsClientIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/orders/new': typeof AuthedOrdersNewRoute
+  '/branches': typeof AuthedBranchesIndexRoute
   '/catalog': typeof AuthedCatalogIndexRoute
   '/clients': typeof AuthedClientsIndexRoute
+  '/exports': typeof AuthedExportsIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
   '/users': typeof AuthedUsersIndexRoute
 }
@@ -118,8 +134,10 @@ export interface FileRoutesById {
   '/_authed/clients/$clientId': typeof AuthedClientsClientIdRoute
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/_authed/orders/new': typeof AuthedOrdersNewRoute
+  '/_authed/branches/': typeof AuthedBranchesIndexRoute
   '/_authed/catalog/': typeof AuthedCatalogIndexRoute
   '/_authed/clients/': typeof AuthedClientsIndexRoute
+  '/_authed/exports/': typeof AuthedExportsIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/users/': typeof AuthedUsersIndexRoute
 }
@@ -133,8 +151,10 @@ export interface FileRouteTypes {
     | '/clients/$clientId'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/branches/'
     | '/catalog/'
     | '/clients/'
+    | '/exports/'
     | '/orders/'
     | '/users/'
   fileRoutesByTo: FileRoutesByTo
@@ -146,8 +166,10 @@ export interface FileRouteTypes {
     | '/clients/$clientId'
     | '/orders/$orderId'
     | '/orders/new'
+    | '/branches'
     | '/catalog'
     | '/clients'
+    | '/exports'
     | '/orders'
     | '/users'
   id:
@@ -160,8 +182,10 @@ export interface FileRouteTypes {
     | '/_authed/clients/$clientId'
     | '/_authed/orders/$orderId'
     | '/_authed/orders/new'
+    | '/_authed/branches/'
     | '/_authed/catalog/'
     | '/_authed/clients/'
+    | '/_authed/exports/'
     | '/_authed/orders/'
     | '/_authed/users/'
   fileRoutesById: FileRoutesById
@@ -202,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDashboardRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/branches/': {
+      id: '/_authed/branches/'
+      path: '/branches'
+      fullPath: '/branches/'
+      preLoaderRoute: typeof AuthedBranchesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/catalog/': {
       id: '/_authed/catalog/'
       path: '/catalog'
@@ -228,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: '/clients/$clientId'
       fullPath: '/clients/$clientId'
       preLoaderRoute: typeof AuthedClientsClientIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/exports/': {
+      id: '/_authed/exports/'
+      path: '/exports'
+      fullPath: '/exports/'
+      preLoaderRoute: typeof AuthedExportsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/orders/': {
@@ -267,8 +305,10 @@ interface AuthedRouteChildren {
   AuthedClientsClientIdRoute: typeof AuthedClientsClientIdRoute
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
   AuthedOrdersNewRoute: typeof AuthedOrdersNewRoute
+  AuthedBranchesIndexRoute: typeof AuthedBranchesIndexRoute
   AuthedCatalogIndexRoute: typeof AuthedCatalogIndexRoute
   AuthedClientsIndexRoute: typeof AuthedClientsIndexRoute
+  AuthedExportsIndexRoute: typeof AuthedExportsIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedUsersIndexRoute: typeof AuthedUsersIndexRoute
 }
@@ -279,8 +319,10 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedClientsClientIdRoute: AuthedClientsClientIdRoute,
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
   AuthedOrdersNewRoute: AuthedOrdersNewRoute,
+  AuthedBranchesIndexRoute: AuthedBranchesIndexRoute,
   AuthedCatalogIndexRoute: AuthedCatalogIndexRoute,
   AuthedClientsIndexRoute: AuthedClientsIndexRoute,
+  AuthedExportsIndexRoute: AuthedExportsIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedUsersIndexRoute: AuthedUsersIndexRoute,
 }

@@ -1,5 +1,6 @@
 import type { ServiceContext } from "./types.js";
 import { AuthServices } from "./auth/index.js";
+import { BranchServices } from "./branches/index.js";
 import { CatalogServices } from "./catalog/index.js";
 import { ClientServices } from "./clients/index.js";
 import { OrderServices } from "./orders/index.js";
@@ -7,6 +8,7 @@ import { PaymentsServices } from "./payments/index.js";
 
 export class AppServices {
   private _auth?: AuthServices;
+  private _branches?: BranchServices;
   private _catalog?: CatalogServices;
   private _clients?: ClientServices;
   private _orders?: OrderServices;
@@ -16,6 +18,10 @@ export class AppServices {
 
   get auth(): AuthServices {
     return (this._auth ??= new AuthServices(this.ctx));
+  }
+
+  get branches(): BranchServices {
+    return (this._branches ??= new BranchServices(this.ctx));
   }
 
   get catalog(): CatalogServices {

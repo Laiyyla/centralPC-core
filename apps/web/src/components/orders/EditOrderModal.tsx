@@ -120,34 +120,34 @@ export function EditOrderModal({
   const debouncedSearchSuelto = useDebounce(searchDetalleSuelto, 300);
 
   useEffect(() => {
-    if (order) {
-      setObservaciones(order.observaciones ?? "");
-      setEquipos(
-        order.equipos?.map((eq) => ({
-          tipo_equipo: (eq.tipo_equipo as TipoEquipo) ?? "OTROS",
-          descripcion: eq.descripcion ?? "",
-          observaciones: eq.observaciones ?? "",
-          detalle:
-            eq.detalle?.map((d) => ({
-              item_id: d.item_id ?? undefined,
-              nombre_personalizado: d.nombre_snap,
-              precio_unitario: Number(d.precio_unit_snap) || 0,
-              cantidad: d.cantidad,
-            })) ?? [],
-        })) ?? [],
-      );
-      setDetalleSuelto(
-        order.detalle_suelto?.map((d) => ({
-          item_id: d.item_id ?? undefined,
-          nombre_personalizado: d.nombre_snap,
-          precio_unitario: Number(d.precio_unit_snap) || 0,
-          cantidad: d.cantidad,
-        })) ?? [],
-      );
-      setSearches({});
-      setSearchDetalleSuelto("");
-    }
-  }, [order, open]);
+    if (!open) return;
+    setObservaciones(order.observaciones ?? "");
+    setEquipos(
+      order.equipos?.map((eq) => ({
+        tipo_equipo: (eq.tipo_equipo as TipoEquipo) ?? "OTROS",
+        descripcion: eq.descripcion ?? "",
+        observaciones: eq.observaciones ?? "",
+        detalle:
+          eq.detalle?.map((d) => ({
+            item_id: d.item_id ?? undefined,
+            nombre_personalizado: d.nombre_snap,
+            precio_unitario: Number(d.precio_unit_snap) || 0,
+            cantidad: d.cantidad,
+          })) ?? [],
+      })) ?? [],
+    );
+    setDetalleSuelto(
+      order.detalle_suelto?.map((d) => ({
+        item_id: d.item_id ?? undefined,
+        nombre_personalizado: d.nombre_snap,
+        precio_unitario: Number(d.precio_unit_snap) || 0,
+        cantidad: d.cantidad,
+      })) ?? [],
+    );
+    setSearches({});
+    setSearchDetalleSuelto("");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const utils = trpc.useUtils();
   const updateMutation = trpc.orders.update.useMutation({
@@ -427,9 +427,11 @@ export function EditOrderModal({
                         <Select
                           value={equipo.tipo_equipo}
                           onValueChange={(val) => {
-                            const updated = [...equipos];
-                            updated[eqIdx].tipo_equipo = val as TipoEquipo;
-                            setEquipos(updated);
+                            setEquipos((prev) =>
+                              prev.map((eq, i) =>
+                                i === eqIdx ? { ...eq, tipo_equipo: val as TipoEquipo } : eq,
+                              ),
+                            );
                           }}
                         >
                           <SelectTrigger>
@@ -450,9 +452,12 @@ export function EditOrderModal({
                         <Input
                           value={equipo.descripcion}
                           onChange={(e) => {
-                            const updated = [...equipos];
-                            updated[eqIdx].descripcion = e.target.value;
-                            setEquipos(updated);
+                            const val = e.target.value;
+                            setEquipos((prev) =>
+                              prev.map((eq, i) =>
+                                i === eqIdx ? { ...eq, descripcion: val } : eq,
+                              ),
+                            );
                           }}
                           placeholder="Ej: Laptop ASUS VivoBook"
                         />
@@ -466,9 +471,12 @@ export function EditOrderModal({
                       <Input
                         value={equipo.observaciones ?? ""}
                         onChange={(e) => {
-                          const updated = [...equipos];
-                          updated[eqIdx].observaciones = e.target.value;
-                          setEquipos(updated);
+                          const val = e.target.value;
+                          setEquipos((prev) =>
+                            prev.map((eq, i) =>
+                              i === eqIdx ? { ...eq, observaciones: val } : eq,
+                            ),
+                          );
                         }}
                         placeholder="Ej: Contraseña, rayones en tapa, sin cargador"
                       />
@@ -516,11 +524,19 @@ export function EditOrderModal({
                                 disabled={!!item.item_id}
                                 value={item.nombre_personalizado ?? ""}
                                 onChange={(e) => {
-                                  const updated = [...equipos];
-                                  updated[eqIdx].detalle[
-                                    itemIdx
-                                  ].nombre_personalizado = e.target.value;
-                                  setEquipos(updated);
+                                  const val = e.target.value;
+                                  setEquipos((prev) =>
+                                    prev.map((eq, ei) =>
+                                      ei !== eqIdx
+                                        ? eq
+                                        : {
+                                            ...eq,
+                                            detalle: eq.detalle.map((d, di) =>
+                                              di !== itemIdx ? d : { ...d, nombre_personalizado: val },
+                                            ),
+                                          },
+                                    ),
+                                  );
                                 }}
                               />
 
@@ -537,15 +553,19 @@ export function EditOrderModal({
                                     className="w-14 h-8 text-xs bg-background text-center px-1"
                                     value={item.cantidad}
                                     onChange={(e) => {
-                                      const updated = [...equipos];
-                                      updated[eqIdx].detalle[itemIdx].cantidad =
-                                        Math.max(
-                                          1,
-                                          Math.trunc(
-                                            Number(e.target.value) || 1,
-                                          ),
-                                        );
-                                      setEquipos(updated);
+                                      const val = Math.max(1, Math.trunc(Number(e.target.value) || 1));
+                                      setEquipos((prev) =>
+                                        prev.map((eq, ei) =>
+                                          ei !== eqIdx
+                                            ? eq
+                                            : {
+                                                ...eq,
+                                                detalle: eq.detalle.map((d, di) =>
+                                                  di !== itemIdx ? d : { ...d, cantidad: val },
+                                                ),
+                                              },
+                                        ),
+                                      );
                                     }}
                                   />
                                 </div>
@@ -560,14 +580,19 @@ export function EditOrderModal({
                                     className="w-20 h-8 text-xs bg-background text-right px-2"
                                     value={item.precio_unitario}
                                     onChange={(e) => {
-                                      const updated = [...equipos];
-                                      updated[eqIdx].detalle[
-                                        itemIdx
-                                      ].precio_unitario = Math.max(
-                                        0,
-                                        Number(e.target.value) || 0,
+                                      const val = Math.max(0, Number(e.target.value) || 0);
+                                      setEquipos((prev) =>
+                                        prev.map((eq, ei) =>
+                                          ei !== eqIdx
+                                            ? eq
+                                            : {
+                                                ...eq,
+                                                detalle: eq.detalle.map((d, di) =>
+                                                  di !== itemIdx ? d : { ...d, precio_unitario: val },
+                                                ),
+                                              },
+                                        ),
                                       );
-                                      setEquipos(updated);
                                     }}
                                   />
                                 </div>

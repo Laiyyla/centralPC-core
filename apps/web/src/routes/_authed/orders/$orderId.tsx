@@ -1,5 +1,5 @@
 import { createFileRoute, useParams, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PaymentForm } from "@/components/payments/PaymentForm";
 import { trpc } from "@/trpc/client";
 import { useAuthUser } from "@/context/auth-context";
@@ -51,6 +51,7 @@ import {
   EyeIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import type { EstadoOrder } from "@central-pc/schemas";
 import { EditOrderModal } from "@/components/orders/EditOrderModal";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -80,6 +81,16 @@ function RouteComponent() {
   const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const previewBlobUrlRef = useRef<string | null>(null);
+  previewBlobUrlRef.current = previewBlobUrl;
+
+  useEffect(() => {
+    return () => {
+      if (previewBlobUrlRef.current) {
+        URL.revokeObjectURL(previewBlobUrlRef.current);
+      }
+    };
+  }, []);
 
   const { data, isLoading, isError } = trpc.orders.getById.useQuery(
     { id: isValidId ? id : 0 },
@@ -130,9 +141,9 @@ function RouteComponent() {
         const blob = await fetchOrderPdfBlob(id);
         const url = URL.createObjectURL(blob);
         setPreviewBlobUrl(url);
-      } catch (err: any) {
+      } catch (err: unknown) {
         toast.error("Error al cargar vista previa", {
-          description: err.message,
+          description: err instanceof Error ? err.message : "Error desconocido",
         });
         setPreviewOpen(false);
       } finally {
@@ -154,9 +165,9 @@ function RouteComponent() {
     try {
       await openOrderPdf(id);
       toast.success("PDF descargado correctamente");
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error("Error al descargar PDF", {
-        description: err.message,
+        description: err instanceof Error ? err.message : "Error desconocido",
       });
     } finally {
       setIsDownloadingPdf(false);
@@ -243,7 +254,7 @@ function RouteComponent() {
         <EditOrderModal
           open={editModalOpen}
           onOpenChange={setEditModalOpen}
-          order={data as any}
+          order={data}
         />
       )}
 
@@ -491,7 +502,7 @@ function RouteComponent() {
                   if (val && val !== data.estado) {
                     changeStatusMutation.mutate({
                       id: data.id,
-                      estado: val as any,
+                      estado: val as EstadoOrder,
                     });
                   }
                 }}
@@ -807,7 +818,7 @@ function RouteComponent() {
                   </p>
                 ) : (
                   <div className="relative border-l border-muted pl-4 space-y-4">
-                    {data.historial.map((log: any) => (
+                    {data.historial.map((log) => (
                       <div
                         key={log.id}
                         className="relative flex flex-col gap-1"

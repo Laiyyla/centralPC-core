@@ -211,7 +211,7 @@ function UsersPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setEditUser(u as any)}
+                    onClick={() => setEditUser({ id: u.id, nombre: u.nombre, user_name: u.user_name, rol: u.rol })}
                   >
                     <PencilIcon className="size-3.5 mr-1" />
                     Editar
@@ -256,7 +256,7 @@ function UsersPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => setEditUser(u as any)}
+                        onClick={() => setEditUser({ id: u.id, nombre: u.nombre, user_name: u.user_name, rol: u.rol })}
                       >
                         <PencilIcon className="size-4" />
                       </Button>

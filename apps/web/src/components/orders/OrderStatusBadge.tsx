@@ -1,8 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import type { EstadoOrder } from "@central-pc/schemas";
 
 interface OrderStatusBadgeProps {
-  estado: string;
+  estado: EstadoOrder;
   className?: string;
 }
 
@@ -97,6 +98,6 @@ export function OrderStatusBadge({ estado, className }: OrderStatusBadgeProps) {
 /**
  * Función helper de compatibilidad hacia atrás
  */
-export function getStatusBadge(estado: string) {
+export function getStatusBadge(estado: EstadoOrder) {
   return <OrderStatusBadge estado={estado} />;
 }

@@ -51,7 +51,8 @@ export function PaymentForm({ orderId, montoPendiente }: PaymentFormProps) {
         shouldValidate: true,
       });
     }
-  }, [montoPendiente, form]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [montoPendiente]);
 
   const selectedMetodo = form.watch("metodo");
   const utils = trpc.useUtils();

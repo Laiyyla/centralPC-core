@@ -8,45 +8,58 @@ interface ChangeStatusContext {
   userRole?: string;
 }
 
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  RECEPCIONADA: ["EN_DIAGNOSTICO"],
+  EN_DIAGNOSTICO: ["ESPERANDO_APROBACION", "EN_REPARACION"],
+  ESPERANDO_APROBACION: ["EN_REPARACION", "EN_DIAGNOSTICO"],
+  EN_REPARACION: ["COMPLETADA"],
+  COMPLETADA: ["ENTREGADA"],
+};
+
 export class ChangeOrderStatusService {
   constructor(private db: Database) {}
 
   async execute(input: ChangeOrderStatusInput, ctx: ChangeStatusContext) {
-    const [orden] = await this.db
-      .select({
-        id: orderTable.id,
-        estado: orderTable.estado,
-        encargado_id: orderTable.encargado_id,
-      })
-      .from(orderTable)
-      .where(eq(orderTable.id, input.id));
-
-    if (!orden) {
-      throw new NotFoundError("Orden no encontrada");
-    }
-
-    const isAdmin = ctx.userRole === "admin";
-    const isEncargado = orden.encargado_id === ctx.userId;
-    if (!isAdmin && !isEncargado) {
-      throw new BadRequestError(
-        "Solo el técnico asignado o un administrador pueden cambiar el estado de esta orden",
-      );
-    }
-
-    if (orden.estado === "ANULADA") {
-      throw new BadRequestError("No se puede cambiar el estado de una orden anulada");
-    }
-
-
-    if (orden.estado === input.estado) {
-      const [current] = await this.db
-        .select()
-        .from(orderTable)
-        .where(eq(orderTable.id, orden.id));
-      return current;
-    }
-
     return await this.db.transaction(async (tx) => {
+      const [orden] = await tx
+        .select({
+          id: orderTable.id,
+          estado: orderTable.estado,
+          encargado_id: orderTable.encargado_id,
+        })
+        .from(orderTable)
+        .where(eq(orderTable.id, input.id))
+        .for("update");
+
+      if (!orden) {
+        throw new NotFoundError("Orden no encontrada");
+      }
+
+      const isAdmin = ctx.userRole === "admin";
+      const isEncargado = orden.encargado_id === ctx.userId;
+      if (!isAdmin && !isEncargado) {
+        throw new BadRequestError(
+          "Solo el técnico asignado o un administrador pueden cambiar el estado de esta orden",
+        );
+      }
+
+      if (orden.estado === "ANULADA") {
+        throw new BadRequestError("No se puede cambiar el estado de una orden anulada");
+      }
+
+      if (orden.estado === input.estado) {
+        throw new BadRequestError(
+          `La orden ya se encuentra en estado ${orden.estado}`,
+        );
+      }
+
+      const allowed = VALID_TRANSITIONS[orden.estado];
+      if (!allowed || !allowed.includes(input.estado)) {
+        throw new BadRequestError(
+          `Transición no permitida: ${orden.estado} → ${input.estado}`,
+        );
+      }
+
       const [ordenActualizada] = await tx
         .update(orderTable)
         .set({

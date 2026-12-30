@@ -1,74 +1,15 @@
 import { ListOrdersInput } from "@central-pc/schemas";
-import {
-  orderTable,
-  eq,
-  and,
-  or,
-  sql,
-  count,
-  gte,
-  lte,
-  isNull,
-  TRANSLATE_FROM,
-  TRANSLATE_TO,
-} from "@central-pc/database";
+import { orderTable, count } from "@central-pc/database";
 import type { Database } from "../types.js";
+import { buildOrderWhereClause } from "./order-helpers.js";
 
 export class ListOrdersService {
   constructor(private db: Database) {}
 
   async execute(input: ListOrdersInput) {
-    const {
-      search,
-      estado,
-      cliente_id,
-      encargado_id,
-      solo_sin_asignar,
-      fecha_desde,
-      fecha_hasta,
-      limit = 20,
-      offset = 0,
-    } = input ?? { limit: 20, offset: 0 };
+    const { limit = 20, offset = 0, ...filters } = input ?? { limit: 20, offset: 0 };
 
-    const conditions = [];
-
-    if (search && search.trim().length > 0) {
-      const sanitized = search.trim().replace(/[%_\\]/g, "\\$&");
-      const normalized = sanitized
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
-      const pattern = `%${normalized}%`;
-
-      conditions.push(
-        or(
-          sql`${orderTable.correlativo}::text ILIKE ${pattern}`,
-          sql`${orderTable.id}::text ILIKE ${pattern}`,
-          sql`EXISTS (SELECT 1 FROM clients c WHERE c.id = ${orderTable.cliente_id} AND (translate(lower(c.nombre), ${TRANSLATE_FROM}, ${TRANSLATE_TO}) ILIKE ${pattern} OR c.telefono ILIKE ${pattern}))`,
-          sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${orderTable.encargado_id} AND translate(lower(u.nombre), ${TRANSLATE_FROM}, ${TRANSLATE_TO}) ILIKE ${pattern})`,
-        )!,
-      );
-    }
-
-    if (estado) {
-      conditions.push(eq(orderTable.estado, estado));
-    }
-    if (cliente_id) {
-      conditions.push(eq(orderTable.cliente_id, cliente_id));
-    }
-    if (solo_sin_asignar) {
-      conditions.push(isNull(orderTable.encargado_id));
-    } else if (encargado_id) {
-      conditions.push(eq(orderTable.encargado_id, encargado_id));
-    }
-    if (fecha_desde) {
-      conditions.push(gte(orderTable.fecha_emision, new Date(fecha_desde)));
-    }
-    if (fecha_hasta) {
-      conditions.push(lte(orderTable.fecha_emision, new Date(fecha_hasta)));
-    }
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause = buildOrderWhereClause(filters);
 
     const [orders, [{ total }]] = await Promise.all([
       this.db.query.orderTable.findMany({

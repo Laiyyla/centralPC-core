@@ -29,7 +29,9 @@ export class GetOrderByIdService {
         },
         devices: true,
         details: true,
-        payments: true,
+        payments: {
+          orderBy: (payments, { desc }) => [desc(payments.fecha_pago)],
+        },
         history: {
           with: {
             user: {

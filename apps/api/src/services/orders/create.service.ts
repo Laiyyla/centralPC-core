@@ -1,20 +1,21 @@
 import { CreateOrderInput } from "@central-pc/schemas";
 import type { Database } from "../types.js";
-import {
-  BadRequestError,
-  NotFoundError,
-} from "../../errors/domain.errors.js";
+import { NotFoundError } from "../../errors/domain.errors.js";
 import { env } from "../../env.js";
 import {
-  catalogTable,
   orderTable,
   branchTable,
   orderDetailTable,
   clientTable,
   deviceTable,
   eq,
-  inArray,
 } from "@central-pc/database";
+import {
+  collectCatalogItemIds,
+  loadAndValidateCatalogItems,
+  calculateOrderTotal,
+  buildDetailInsert,
+} from "./order-helpers.js";
 
 interface CreateOrderContext {
   userId: number;
@@ -25,46 +26,10 @@ export class CreateOrderService {
 
   async execute(input: CreateOrderInput, ctx: CreateOrderContext) {
     const sucursalId = env.SUCURSAL_ID;
-
-    // Recopilar todos los IDs del catálogo requeridos
-    const catalogItemIds: number[] = [];
-    for (const equipo of input.equipos) {
-      for (const item of equipo.detalle) {
-        if (item.item_id) catalogItemIds.push(item.item_id);
-      }
-    }
-    if (input.detalle_suelto) {
-      for (const item of input.detalle_suelto) {
-        if (item.item_id) catalogItemIds.push(item.item_id);
-      }
-    }
+    const catalogItemIds = collectCatalogItemIds(input.equipos, input.detalle_suelto);
 
     const result = await this.db.transaction(async (tx) => {
-      // Pre-cargar todos los ítems del catálogo en una sola consulta
-      const catalogItems =
-        catalogItemIds.length > 0
-          ? await tx
-              .select()
-              .from(catalogTable)
-              .where(inArray(catalogTable.id, catalogItemIds))
-          : [];
-
-      const catalogMap = new Map(catalogItems.map((item) => [item.id, item]));
-
-      // Validar existencia y estado activo de todos los ítems solicitados
-      for (const itemId of catalogItemIds) {
-        const catalogItem = catalogMap.get(itemId);
-        if (!catalogItem) {
-          throw new BadRequestError(
-            `El item con ID ${itemId} no existe en el Catalogo`,
-          );
-        }
-        if (!catalogItem.isActive) {
-          throw new BadRequestError(
-            `El item ${catalogItem.nombre} esta desactivado del catalogo`,
-          );
-        }
-      }
+      const catalogMap = await loadAndValidateCatalogItems(tx, catalogItemIds);
 
       const [branch] = await tx
         .select()
@@ -81,17 +46,8 @@ export class CreateOrderService {
         .set({ ultimo_correlativo: nuevoCorrelativo })
         .where(eq(branchTable.id, sucursalId));
 
-      let totalCalculado = 0;
-      for (const equipo of input.equipos) {
-        for (const item of equipo.detalle) {
-          totalCalculado += item.precio_unitario * item.cantidad;
-        }
-      }
-      if (input.detalle_suelto) {
-        for (const item of input.detalle_suelto) {
-          totalCalculado += item.precio_unitario * item.cantidad;
-        }
-      }
+      const totalCalculado = calculateOrderTotal(input.equipos, input.detalle_suelto);
+
       if (input.cliente_id) {
         const [cliente] = await tx
           .select()
@@ -101,6 +57,7 @@ export class CreateOrderService {
           throw new NotFoundError("El cliente no existe");
         }
       }
+
       const [orden] = await tx
         .insert(orderTable)
         .values({
@@ -109,68 +66,40 @@ export class CreateOrderService {
           cliente_id: input.cliente_id ?? null,
           user_id: ctx.userId,
           estado: "RECEPCIONADA",
-          total: totalCalculado.toString(),
+          total: totalCalculado.toFixed(2),
           observaciones: input.observaciones ?? null,
         })
         .returning();
 
       const allDetailsToInsert: Array<typeof orderDetailTable.$inferInsert> = [];
 
-      for (const equipo of input.equipos) {
-        const [device] = await tx
-          .insert(deviceTable)
-          .values({
-            order_id: orden.id,
-            tipo_equipo: equipo.tipo_equipo,
-            descripcion: equipo.descripcion,
-            observaciones: equipo.observaciones ?? null,
-          })
-          .returning();
+      const deviceValues = input.equipos.map((equipo) => ({
+        order_id: orden.id,
+        tipo_equipo: equipo.tipo_equipo,
+        descripcion: equipo.descripcion,
+        observaciones: equipo.observaciones ?? null,
+      }));
 
+      const insertedDevices = await tx
+        .insert(deviceTable)
+        .values(deviceValues)
+        .returning();
+
+      for (let i = 0; i < input.equipos.length; i++) {
+        const equipo = input.equipos[i];
+        const device = insertedDevices[i];
         for (const item of equipo.detalle) {
-          let nombreSnapshot =
-            item.nombre_personalizado ?? "Item personalizado";
-          let itemIdFinal: number | null = null;
-
-          if (item.item_id) {
-            const catalogItem = catalogMap.get(item.item_id)!;
-            nombreSnapshot = catalogItem.nombre;
-            itemIdFinal = catalogItem.id;
-          }
-
-          allDetailsToInsert.push({
-            order_id: orden.id,
-            equipo_id: device.id,
-            item_id: itemIdFinal,
-            nombre_snap: nombreSnapshot,
-            precio_unit_snap: item.precio_unitario.toString(),
-            cantidad: item.cantidad,
-            subtotal: (item.precio_unitario * item.cantidad).toString(),
-          });
+          allDetailsToInsert.push(
+            buildDetailInsert(item, orden.id, device.id, catalogMap),
+          );
         }
       }
 
       if (input.detalle_suelto && input.detalle_suelto.length > 0) {
         for (const item of input.detalle_suelto) {
-          let nombreSnapshot =
-            item.nombre_personalizado ?? "Item personalizado";
-          let itemIdFinal: number | null = null;
-
-          if (item.item_id) {
-            const catalogItem = catalogMap.get(item.item_id)!;
-            nombreSnapshot = catalogItem.nombre;
-            itemIdFinal = catalogItem.id;
-          }
-
-          allDetailsToInsert.push({
-            order_id: orden.id,
-            equipo_id: null,
-            item_id: itemIdFinal,
-            nombre_snap: nombreSnapshot,
-            precio_unit_snap: item.precio_unitario.toString(),
-            cantidad: item.cantidad,
-            subtotal: (item.precio_unitario * item.cantidad).toString(),
-          });
+          allDetailsToInsert.push(
+            buildDetailInsert(item, orden.id, null, catalogMap),
+          );
         }
       }
 

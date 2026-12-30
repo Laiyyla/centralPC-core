@@ -5,14 +5,18 @@ import {
   NotFoundError,
 } from "../../errors/domain.errors.js";
 import {
-  catalogTable,
   orderTable,
   orderDetailTable,
   deviceTable,
   orderHistoryTable,
   eq,
-  inArray,
 } from "@central-pc/database";
+import {
+  collectCatalogItemIds,
+  loadAndValidateCatalogItems,
+  calculateOrderTotal,
+  buildDetailInsert,
+} from "./order-helpers.js";
 
 interface UpdateOrderContext {
   userId: number;
@@ -23,18 +27,7 @@ export class UpdateOrderService {
   constructor(private db: Database) {}
 
   async execute(input: UpdateOrderInput, ctx: UpdateOrderContext) {
-    // Recopilar todos los IDs del catálogo requeridos
-    const catalogItemIds: number[] = [];
-    for (const equipo of input.equipos) {
-      for (const item of equipo.detalle) {
-        if (item.item_id) catalogItemIds.push(item.item_id);
-      }
-    }
-    if (input.detalle_suelto) {
-      for (const item of input.detalle_suelto) {
-        if (item.item_id) catalogItemIds.push(item.item_id);
-      }
-    }
+    const catalogItemIds = collectCatalogItemIds(input.equipos, input.detalle_suelto);
 
     return await this.db.transaction(async (tx) => {
       const [orden] = await tx
@@ -73,46 +66,9 @@ export class UpdateOrderService {
         );
       }
 
-      // Pre-cargar ítems del catálogo
-      const catalogItems =
-        catalogItemIds.length > 0
-          ? await tx
-              .select()
-              .from(catalogTable)
-              .where(inArray(catalogTable.id, catalogItemIds))
-          : [];
+      const catalogMap = await loadAndValidateCatalogItems(tx, catalogItemIds);
+      const totalCalculado = calculateOrderTotal(input.equipos, input.detalle_suelto);
 
-      const catalogMap = new Map(catalogItems.map((item) => [item.id, item]));
-
-      // Validar existencia y estado activo de ítems
-      for (const itemId of catalogItemIds) {
-        const catalogItem = catalogMap.get(itemId);
-        if (!catalogItem) {
-          throw new BadRequestError(
-            `El item con ID ${itemId} no existe en el Catálogo`,
-          );
-        }
-        if (!catalogItem.isActive) {
-          throw new BadRequestError(
-            `El item ${catalogItem.nombre} está desactivado en el catálogo`,
-          );
-        }
-      }
-
-      // Calcular nuevo total
-      let totalCalculado = 0;
-      for (const equipo of input.equipos) {
-        for (const item of equipo.detalle) {
-          totalCalculado += item.precio_unitario * item.cantidad;
-        }
-      }
-      if (input.detalle_suelto) {
-        for (const item of input.detalle_suelto) {
-          totalCalculado += item.precio_unitario * item.cantidad;
-        }
-      }
-
-      // Actualizar datos generales de la orden
       await tx
         .update(orderTable)
         .set({
@@ -121,7 +77,6 @@ export class UpdateOrderService {
         })
         .where(eq(orderTable.id, orden.id));
 
-      // Eliminar detalles previos y equipos previos
       await tx
         .delete(orderDetailTable)
         .where(eq(orderDetailTable.order_id, orden.id));
@@ -129,49 +84,35 @@ export class UpdateOrderService {
         .delete(deviceTable)
         .where(eq(deviceTable.order_id, orden.id));
 
-      // Insertar nuevos equipos y acumular detalles para inserción batch
       const detailsToInsert: Array<typeof orderDetailTable.$inferInsert> = [];
 
-      for (const equipoData of input.equipos) {
-        const [nuevoEquipo] = await tx
-          .insert(deviceTable)
-          .values({
-            order_id: orden.id,
-            tipo_equipo: equipoData.tipo_equipo,
-            descripcion: equipoData.descripcion,
-            observaciones: equipoData.observaciones,
-          })
-          .returning();
+      const deviceValues = input.equipos.map((equipoData) => ({
+        order_id: orden.id,
+        tipo_equipo: equipoData.tipo_equipo,
+        descripcion: equipoData.descripcion,
+        observaciones: equipoData.observaciones,
+      }));
 
+      const insertedDevices = await tx
+        .insert(deviceTable)
+        .values(deviceValues)
+        .returning();
+
+      for (let i = 0; i < input.equipos.length; i++) {
+        const equipoData = input.equipos[i];
+        const nuevoEquipo = insertedDevices[i];
         for (const item of equipoData.detalle) {
-          const catalogItem = item.item_id ? catalogMap.get(item.item_id) : null;
-          detailsToInsert.push({
-            order_id: orden.id,
-            equipo_id: nuevoEquipo.id,
-            item_id: item.item_id ?? null,
-            nombre_snap:
-              item.nombre_personalizado ?? catalogItem?.nombre ?? "Item personalizado",
-            cantidad: item.cantidad,
-            precio_unit_snap: item.precio_unitario.toFixed(2),
-            subtotal: (item.precio_unitario * item.cantidad).toFixed(2),
-          });
+          detailsToInsert.push(
+            buildDetailInsert(item, orden.id, nuevoEquipo.id, catalogMap),
+          );
         }
       }
 
-      // Insertar detalle suelto si existe
       if (input.detalle_suelto) {
         for (const item of input.detalle_suelto) {
-          const catalogItem = item.item_id ? catalogMap.get(item.item_id) : null;
-          detailsToInsert.push({
-            order_id: orden.id,
-            equipo_id: null,
-            item_id: item.item_id ?? null,
-            nombre_snap:
-              item.nombre_personalizado ?? catalogItem?.nombre ?? "Item personalizado",
-            cantidad: item.cantidad,
-            precio_unit_snap: item.precio_unitario.toFixed(2),
-            subtotal: (item.precio_unitario * item.cantidad).toFixed(2),
-          });
+          detailsToInsert.push(
+            buildDetailInsert(item, orden.id, null, catalogMap),
+          );
         }
       }
 
@@ -179,8 +120,6 @@ export class UpdateOrderService {
         await tx.insert(orderDetailTable).values(detailsToInsert);
       }
 
-
-      // Registrar auditoría de edición
       await tx.insert(orderHistoryTable).values({
         order_id: orden.id,
         user_id: ctx.userId,

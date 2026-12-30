@@ -8,6 +8,7 @@ import fastifyCookie from "@fastify/cookie";
 import { appRouter } from "./routers/_app.js";
 import { createContext } from "./context.js";
 import { pdfRoutes } from "./routes/pdf.routes.js";
+import { exportRoutes } from "./routes/export.routes.js";
 import { env } from "./env.js";
 
 const app = fastify({
@@ -64,6 +65,7 @@ async function main() {
   });
 
   await app.register(pdfRoutes);
+  await app.register(exportRoutes);
 
   app.get("/health", async () => ({ status: "ok" }));
 

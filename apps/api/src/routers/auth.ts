@@ -6,7 +6,16 @@ import {
 } from "../procedures/index.js";
 import "@fastify/cookie";
 import { registerSchema, loginSchema, updateUserSchema, toggleUserActiveSchema } from "@central-pc/schemas";
-import { usersTable, eq } from "@central-pc/database";
+import { usersTable, eq, type roleEnum } from "@central-pc/database";
+import { env } from "../env.js";
+
+type ListedUser = {
+  id: number;
+  nombre: string;
+  rol: (typeof roleEnum.enumValues)[number];
+  user_name?: string;
+  isActive?: boolean;
+};
 
 export const authRouter = router({
   register: adminProcedure
@@ -21,7 +30,7 @@ export const authRouter = router({
     ctx.res.clearCookie("token", {
       path: "/",
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "lax",
     });
     return { success: true };
@@ -33,7 +42,7 @@ export const authRouter = router({
       rol: ctx.user.rol,
     };
   }),
-  listUsers: authedProcedure.query(async ({ ctx }) => {
+  listUsers: authedProcedure.query(async ({ ctx }): Promise<ListedUser[]> => {
     if (ctx.user.rol === "admin") {
       return await ctx.db
         .select({
@@ -51,6 +60,7 @@ export const authRouter = router({
       .select({
         id: usersTable.id,
         nombre: usersTable.nombre,
+        rol: usersTable.rol,
       })
       .from(usersTable)
       .where(eq(usersTable.isActive, true))
@@ -64,6 +74,8 @@ export const authRouter = router({
   toggleUserActive: adminProcedure
     .input(toggleUserActiveSchema)
     .mutation(async ({ ctx, input }) => {
-      return await ctx.services.auth.toggleUserActive.execute(input);
+      return await ctx.services.auth.toggleUserActive.execute(input, {
+        userId: ctx.user.id,
+      });
     }),
 });
