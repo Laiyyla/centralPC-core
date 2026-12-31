@@ -8,50 +8,20 @@ export function getApiUrl(): string {
   return url || "http://localhost:3000";
 }
 
-export function getToken(): string | null {
-  return localStorage.getItem("token");
+export function setSessionFlag(): void {
+  localStorage.setItem("has_session", "1");
 }
 
-export function setToken(token: string): void {
-  localStorage.setItem("token", token);
+export function clearSessionFlag(): void {
+  localStorage.removeItem("has_session");
 }
 
-export function removeToken(): void {
-  localStorage.removeItem("token");
-}
-
-export function isTokenExpired(token: string): boolean {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return true;
-    const base64Url = parts[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    const payload = JSON.parse(jsonPayload);
-    if (!payload.exp) return false;
-    return Date.now() >= payload.exp * 1000;
-  } catch {
-    return true;
-  }
-}
-
-export function isUserAuthenticated(): boolean {
-  const token = getToken();
-  if (!token) return false;
-  if (isTokenExpired(token)) {
-    removeToken();
-    return false;
-  }
-  return true;
+export function hasSession(): boolean {
+  return localStorage.getItem("has_session") === "1";
 }
 
 export function handleUnauthorized(): void {
-  removeToken();
+  clearSessionFlag();
   queryClient.clear();
   if (window.location.pathname !== "/login") {
     window.location.href = "/login";
@@ -59,16 +29,10 @@ export function handleUnauthorized(): void {
 }
 
 export async function fetchOrderPdfBlob(orderId: number): Promise<Blob> {
-  const token = getToken();
   const apiUrl = getApiUrl();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
 
   const response = await fetch(`${apiUrl}/api/orders/${orderId}/pdf`, {
     credentials: "include",
-    headers,
   });
 
   if (response.status === 401) {
@@ -124,12 +88,7 @@ export async function downloadExcelExport(
   params: Record<string, ExportQueryValue>,
   fallbackFilename: string,
 ): Promise<void> {
-  const token = getToken();
   const apiUrl = getApiUrl();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
 
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -145,7 +104,6 @@ export async function downloadExcelExport(
 
   const response = await fetch(url, {
     credentials: "include",
-    headers,
   });
 
   if (response.status === 401) {

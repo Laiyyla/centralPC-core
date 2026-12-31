@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema } from "@central-pc/schemas";
 import type { LoginInput } from "@central-pc/schemas";
 import { trpc } from "@/trpc/client";
-import { isUserAuthenticated, setToken } from "@/lib/api";
+import { hasSession, setSessionFlag } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: () => {
-    if (isUserAuthenticated()) {
+    if (hasSession()) {
       throw redirect({ to: "/dashboard" });
     }
   },
@@ -47,7 +47,7 @@ function LoginPage() {
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: (data) => {
       queryClient.clear();
-      setToken(data.token);
+      setSessionFlag();
       toast.success("Sesión Iniciada", {
         description: `Bienvenido ${data.user.nombre}`,
       });

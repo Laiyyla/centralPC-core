@@ -2,6 +2,7 @@ import { UpdateOrderInput } from "@central-pc/schemas";
 import type { Database } from "../types.js";
 import {
   BadRequestError,
+  ForbiddenError,
   NotFoundError,
 } from "../../errors/domain.errors.js";
 import {
@@ -48,7 +49,7 @@ export class UpdateOrderService {
       const isAdmin = ctx.userRole === "admin";
       const isEncargado = orden.encargado_id === ctx.userId;
       if (!isAdmin && !isEncargado) {
-        throw new BadRequestError(
+        throw new ForbiddenError(
           "Solo el técnico asignado o un administrador pueden editar esta orden",
         );
       }
@@ -86,25 +87,27 @@ export class UpdateOrderService {
 
       const detailsToInsert: Array<typeof orderDetailTable.$inferInsert> = [];
 
-      const deviceValues = input.equipos.map((equipoData) => ({
-        order_id: orden.id,
-        tipo_equipo: equipoData.tipo_equipo,
-        descripcion: equipoData.descripcion,
-        observaciones: equipoData.observaciones,
-      }));
+      if (input.equipos.length > 0) {
+        const deviceValues = input.equipos.map((equipoData) => ({
+          order_id: orden.id,
+          tipo_equipo: equipoData.tipo_equipo,
+          descripcion: equipoData.descripcion,
+          observaciones: equipoData.observaciones,
+        }));
 
-      const insertedDevices = await tx
-        .insert(deviceTable)
-        .values(deviceValues)
-        .returning();
+        const insertedDevices = await tx
+          .insert(deviceTable)
+          .values(deviceValues)
+          .returning();
 
-      for (let i = 0; i < input.equipos.length; i++) {
-        const equipoData = input.equipos[i];
-        const nuevoEquipo = insertedDevices[i];
-        for (const item of equipoData.detalle) {
-          detailsToInsert.push(
-            buildDetailInsert(item, orden.id, nuevoEquipo.id, catalogMap),
-          );
+        for (let i = 0; i < input.equipos.length; i++) {
+          const equipoData = input.equipos[i];
+          const nuevoEquipo = insertedDevices[i];
+          for (const item of equipoData.detalle) {
+            detailsToInsert.push(
+              buildDetailInsert(item, orden.id, nuevoEquipo.id, catalogMap),
+            );
+          }
         }
       }
 

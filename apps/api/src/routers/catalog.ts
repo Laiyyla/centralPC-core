@@ -1,4 +1,4 @@
-import { router, authedProcedure } from "../procedures/index.js";
+import { router, authedProcedure, adminProcedure } from "../procedures/index.js";
 import {
   createItemSchema,
   updateItemSchema,
@@ -9,7 +9,7 @@ import {
 } from "@central-pc/schemas";
 
 export const catalogRouter = router({
-  create: authedProcedure
+  create: adminProcedure
     .input(createItemSchema)
     .mutation(async ({ ctx, input }) => {
       return await ctx.services.catalog.create.execute(input);
@@ -22,17 +22,17 @@ export const catalogRouter = router({
     .query(async ({ ctx, input }) => {
       return await ctx.services.catalog.getById.execute(input);
     }),
-  update: authedProcedure
+  update: adminProcedure
     .input(updateItemSchema)
     .mutation(async ({ ctx, input }) => {
       return await ctx.services.catalog.update.execute(input);
     }),
-  toggleActive: authedProcedure
+  toggleActive: adminProcedure
     .input(toggleActiveSchema)
     .mutation(async ({ ctx, input }) => {
       return await ctx.services.catalog.toggleActive.execute(input);
     }),
-  createCombo: authedProcedure
+  createCombo: adminProcedure
     .input(createComboSchema)
     .mutation(async ({ ctx, input }) => {
       return await ctx.services.catalog.createCombo.execute(input);

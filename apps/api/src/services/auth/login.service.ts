@@ -69,7 +69,6 @@ export class LoginService {
     });
 
     return {
-      token,
       user: {
         id: user.id,
         nombre: user.nombre,

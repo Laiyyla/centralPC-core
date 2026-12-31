@@ -18,7 +18,7 @@ async function requireAdminPreHandler(
   res: FastifyReply,
 ) {
   try {
-    await req.jwtVerify({ onlyCookie: false });
+    await req.jwtVerify({ onlyCookie: true });
   } catch {
     return res
       .status(401)
@@ -54,10 +54,17 @@ function sendExcelResponse(
   return res.send(buffer);
 }
 
+const exportRateLimit = {
+  rateLimit: {
+    max: 10,
+    timeWindow: "1 minute",
+  },
+};
+
 export async function exportRoutes(fastify: FastifyInstance) {
   fastify.get(
     "/api/exports/orders",
-    { preHandler: requireAdminPreHandler },
+    { config: exportRateLimit, preHandler: requireAdminPreHandler },
     async (req, res) => {
       const parsed = exportOrdersSchema.safeParse(req.query);
       if (!parsed.success) {
@@ -86,7 +93,7 @@ export async function exportRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     "/api/exports/payments",
-    { preHandler: requireAdminPreHandler },
+    { config: exportRateLimit, preHandler: requireAdminPreHandler },
     async (req, res) => {
       const parsed = exportPaymentsSchema.safeParse(req.query);
       if (!parsed.success) {
@@ -115,7 +122,7 @@ export async function exportRoutes(fastify: FastifyInstance) {
 
   fastify.get(
     "/api/exports/accounting",
-    { preHandler: requireAdminPreHandler },
+    { config: exportRateLimit, preHandler: requireAdminPreHandler },
     async (req, res) => {
       const parsed = exportAccountingSchema.safeParse(req.query);
       if (!parsed.success) {

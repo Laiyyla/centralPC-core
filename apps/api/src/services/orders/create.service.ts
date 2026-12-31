@@ -73,25 +73,27 @@ export class CreateOrderService {
 
       const allDetailsToInsert: Array<typeof orderDetailTable.$inferInsert> = [];
 
-      const deviceValues = input.equipos.map((equipo) => ({
-        order_id: orden.id,
-        tipo_equipo: equipo.tipo_equipo,
-        descripcion: equipo.descripcion,
-        observaciones: equipo.observaciones ?? null,
-      }));
+      if (input.equipos.length > 0) {
+        const deviceValues = input.equipos.map((equipo) => ({
+          order_id: orden.id,
+          tipo_equipo: equipo.tipo_equipo,
+          descripcion: equipo.descripcion,
+          observaciones: equipo.observaciones ?? null,
+        }));
 
-      const insertedDevices = await tx
-        .insert(deviceTable)
-        .values(deviceValues)
-        .returning();
+        const insertedDevices = await tx
+          .insert(deviceTable)
+          .values(deviceValues)
+          .returning();
 
-      for (let i = 0; i < input.equipos.length; i++) {
-        const equipo = input.equipos[i];
-        const device = insertedDevices[i];
-        for (const item of equipo.detalle) {
-          allDetailsToInsert.push(
-            buildDetailInsert(item, orden.id, device.id, catalogMap),
-          );
+        for (let i = 0; i < input.equipos.length; i++) {
+          const equipo = input.equipos[i];
+          const device = insertedDevices[i];
+          for (const item of equipo.detalle) {
+            allDetailsToInsert.push(
+              buildDetailInsert(item, orden.id, device.id, catalogMap),
+            );
+          }
         }
       }
 
